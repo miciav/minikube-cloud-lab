@@ -50,7 +50,7 @@ func (r Routes) Match(host, path string) (Backend, bool) {
 }
 
 func (r Routes) hostRule(host string) *HostRule {
-	var wildcard, any *HostRule
+	var wildcard, catchAll *HostRule
 	for i := range r.Hosts {
 		rule := &r.Hosts[i]
 		pattern := strings.ToLower(rule.Host)
@@ -58,8 +58,8 @@ func (r Routes) hostRule(host string) *HostRule {
 		case pattern == host:
 			return rule
 		case pattern == "":
-			if any == nil {
-				any = rule
+			if catchAll == nil {
+				catchAll = rule
 			}
 		case strings.HasPrefix(pattern, "*."):
 			label, rest, found := strings.Cut(host, ".")
@@ -71,7 +71,7 @@ func (r Routes) hostRule(host string) *HostRule {
 	if wildcard != nil {
 		return wildcard
 	}
-	return any
+	return catchAll
 }
 
 func (h *HostRule) match(path string) (Backend, bool) {

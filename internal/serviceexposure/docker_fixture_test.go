@@ -7,9 +7,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"path"
 	"net/http"
 	"net/http/httptest"
+	"path"
 	"strconv"
 	"strings"
 	"sync"
@@ -196,7 +196,7 @@ func (f *dockerFixture) archive(w http.ResponseWriter, r *http.Request, v *docke
 				return
 			}
 			data, _ := io.ReadAll(tr)
-			v.files[path.Join(target, h.Name)] = data
+			v.files[path.Join(target, h.Name)] = data // #nosec G305 -- in-memory test fixture, nothing is written to disk
 		}
 		f.copies++
 		w.WriteHeader(http.StatusOK)

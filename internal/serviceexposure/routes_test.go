@@ -2,7 +2,9 @@ package serviceexposure
 
 import "testing"
 
-func backend(name string) Backend { return Backend{Name: name, Targets: []string{"192.168.49.2:30080"}} }
+func backend(name string) Backend {
+	return Backend{Name: name, Targets: []string{"192.168.49.2:30080"}}
+}
 
 func TestMatchPrecedence(t *testing.T) {
 	routes := Routes{Hosts: []HostRule{

@@ -91,7 +91,7 @@ func newIngressHandler(current func() *Routes) http.Handler {
 		// Each request carries its backend; a refused target is retried once on the next node.
 		DialContext: func(ctx context.Context, network, _ string) (net.Conn, error) {
 			b, _ := ctx.Value(backendKey{}).(Backend)
-			start := int(next.Add(1) % uint64(len(b.Targets)))
+			start := int(next.Add(1) % uint64(len(b.Targets))) // #nosec G115 -- the modulo of a slice length fits int
 			var err error
 			for attempt := 0; attempt < min(2, len(b.Targets)); attempt++ {
 				var conn net.Conn

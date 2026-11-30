@@ -19,6 +19,7 @@ import (
 func echoBackend(t *testing.T, name string) string {
 	t.Helper()
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		// #nosec G705 -- plain-text test echo, never rendered as HTML
 		_, _ = fmt.Fprintf(w, "%s host=%s xff=%t xfh=%s", name, r.Host, r.Header.Get("X-Forwarded-For") != "", r.Header.Get("X-Forwarded-Host"))
 	}))
 	t.Cleanup(srv.Close)
@@ -27,7 +28,7 @@ func echoBackend(t *testing.T, name string) string {
 
 func closedAddress(t *testing.T) string {
 	t.Helper()
-	l, err := net.Listen("tcp4", "127.0.0.1:0")
+	l, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +126,8 @@ func TestRunIngressProxyReloadsRules(t *testing.T) {
 		t.Helper()
 		deadline := time.Now().Add(2 * time.Second)
 		for {
-			resp, err := http.Get("http://" + listen + "/")
+			req, _ := http.NewRequestWithContext(t.Context(), http.MethodGet, "http://"+listen+"/", nil)
+			resp, err := http.DefaultClient.Do(req)
 			if err == nil {
 				body, _ := io.ReadAll(resp.Body)
 				_ = resp.Body.Close()
@@ -162,7 +164,7 @@ func TestRunIngressProxyRejectsMissingRulesAndBadListen(t *testing.T) {
 	}
 	rules := filepath.Join(t.TempDir(), "rules.json")
 	writeRules(t, rules, []byte(`{"hosts":[]}`))
-	busy, err := net.Listen("tcp4", "127.0.0.1:0")
+	busy, err := (&net.ListenConfig{}).Listen(t.Context(), "tcp4", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}

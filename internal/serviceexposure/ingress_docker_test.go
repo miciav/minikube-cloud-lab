@@ -7,11 +7,10 @@ import (
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
-	"k8s.io/apimachinery/pkg/types"
 )
 
-func testIngress(uid string) *networkingv1.Ingress {
-	return &networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: "default", Name: "example-ingress", UID: types.UID(uid)}}
+func testIngress() *networkingv1.Ingress {
+	return &networkingv1.Ingress{ObjectMeta: metav1.ObjectMeta{Namespace: "default", Name: "example-ingress", UID: "ing"}}
 }
 
 func webRoutes(target string) Routes {
@@ -32,7 +31,7 @@ func TestServiceReconcileIgnoresIngressRelays(t *testing.T) {
 	if _, err := m.Ensure(t.Context(), "demo", testService("svc", corev1.ServiceTypeLoadBalancer), "172.30.0.2"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := m.EnsureIngress(t.Context(), "demo", testIngress("ing"), webRoutes("172.30.0.2:30080"), "172.30.0.2"); err != nil {
+	if _, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2"); err != nil {
 		t.Fatal(err)
 	}
 	if err := m.Prune(t.Context(), "demo", nil); err != nil {
@@ -52,7 +51,7 @@ func TestServiceReconcileIgnoresIngressRelays(t *testing.T) {
 
 func TestEnsureIngressCreatesRelay(t *testing.T) {
 	f, m := newDockerFixture(t)
-	status, err := m.EnsureIngress(t.Context(), "demo", testIngress("ing"), webRoutes("172.30.0.2:30080"), "172.30.0.2")
+	status, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2")
 	if err != nil || status.IP != "172.30.1.1" || status.HostPort != 40080 {
 		t.Fatalf("status %+v %v", status, err)
 	}
@@ -82,30 +81,30 @@ func TestEnsureIngressCreatesRelay(t *testing.T) {
 
 func TestEnsureIngressKeepsPortWhenRulesChange(t *testing.T) {
 	f, m := newDockerFixture(t)
-	first, err := m.EnsureIngress(t.Context(), "demo", testIngress("ing"), webRoutes("172.30.0.2:30080"), "172.30.0.2")
+	first, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := m.EnsureIngress(t.Context(), "demo", testIngress("ing"), webRoutes("172.30.0.2:30081"), "172.30.0.2")
+	second, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30081"), "172.30.0.2")
 	if err != nil || second != first || f.created != 1 || f.copies != 2 {
 		t.Fatalf("rule change: %+v vs %+v, created=%d copies=%d err=%v", second, first, f.created, f.copies, err)
 	}
 	if got := rulesIn(t, f, "proxy-1"); got.Hosts[0].Paths[0].Backend.Targets[0] != "172.30.0.2:30081" {
 		t.Fatalf("rules not updated: %+v", got)
 	}
-	if _, err := m.EnsureIngress(t.Context(), "demo", testIngress("ing"), webRoutes("172.30.0.2:30081"), "172.30.0.2"); err != nil || f.copies != 2 {
+	if _, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30081"), "172.30.0.2"); err != nil || f.copies != 2 {
 		t.Fatalf("unchanged rules were copied again: copies=%d err=%v", f.copies, err)
 	}
 }
 
 func TestEnsureIngressRecreatesWithPreviousHostPort(t *testing.T) {
 	f, m := newDockerFixture(t)
-	first, err := m.EnsureIngress(t.Context(), "demo", testIngress("ing"), webRoutes("172.30.0.2:30080"), "172.30.0.2")
+	first, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2")
 	if err != nil {
 		t.Fatal(err)
 	}
 	f.objects["proxy-1"].Image = "sha256:old-cloud-image"
-	again, err := m.EnsureIngress(t.Context(), "demo", testIngress("ing"), webRoutes("172.30.0.2:30080"), "172.30.0.2")
+	again, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2")
 	if err != nil || again.HostPort != first.HostPort || f.created != 2 || f.objects["proxy-1"] != nil {
 		t.Fatalf("recreation: %+v vs %+v created=%d err=%v", again, first, f.created, err)
 	}
@@ -117,7 +116,7 @@ func TestEnsureIngressRecreatesWithPreviousHostPort(t *testing.T) {
 	}
 	f.objects["proxy-2"].Image = "sha256:old-cloud-image"
 	f.takenPorts = map[string]bool{"40080": true}
-	moved, err := m.EnsureIngress(t.Context(), "demo", testIngress("ing"), webRoutes("172.30.0.2:30080"), "172.30.0.2")
+	moved, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2")
 	if err != nil || moved.HostPort == 40080 || moved.HostPort == 0 || len(f.objects) != 1 {
 		t.Fatalf("fallback to a new port: %+v objects=%d err=%v", moved, len(f.objects), err)
 	}
@@ -125,11 +124,11 @@ func TestEnsureIngressRecreatesWithPreviousHostPort(t *testing.T) {
 
 func TestIngressRelaysAndRemove(t *testing.T) {
 	f, m := newDockerFixture(t)
-	if _, err := m.EnsureIngress(t.Context(), "demo", testIngress("ing"), webRoutes("172.30.0.2:30080"), "172.30.0.2"); err != nil {
+	if _, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2"); err != nil {
 		t.Fatal(err)
 	}
 	relays, err := m.IngressRelays(t.Context(), "demo")
-	if err != nil || relays["ing"] != "proxy-1" {
+	if err != nil || relays["ing"] != (IngressRelay{ID: "proxy-1", IP: "172.30.1.1"}) {
 		t.Fatalf("relays %v %v", relays, err)
 	}
 	if other, _ := m.IngressRelays(t.Context(), "other"); len(other) != 0 {
@@ -138,7 +137,7 @@ func TestIngressRelaysAndRemove(t *testing.T) {
 	if err := m.RemoveIngress(t.Context(), "proxy-1"); err != nil || len(f.objects) != 0 {
 		t.Fatalf("remove: %v objects=%d", err, len(f.objects))
 	}
-	if _, err := m.EnsureIngress(t.Context(), "", testIngress("ing"), Routes{}, "172.30.0.2"); err == nil {
+	if _, err := m.EnsureIngress(t.Context(), "", testIngress(), Routes{}, "172.30.0.2"); err == nil {
 		t.Fatal("missing cluster must fail")
 	}
 }
