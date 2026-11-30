@@ -60,7 +60,7 @@ func serveCommand(factory func(string) (infra.Infra, error)) *cobra.Command {
 		workerDone := make(chan struct{})
 		go func() {
 			defer close(workerDone)
-			if err := inf.RunServiceExposure(workerCtx, noLoadBalancerRecords{}); err != nil && workerCtx.Err() == nil {
+			if err := inf.RunServiceExposure(workerCtx, svc); err != nil && workerCtx.Err() == nil {
 				logger.Error("service exposure stopped", "error", err)
 			}
 		}()
@@ -143,12 +143,3 @@ func configuredStorageServer() string {
 	}
 	return os.Getenv("CLOUD_NFS_IP")
 }
-
-// noLoadBalancerRecords stands in until the cloud Service records load balancers.
-type noLoadBalancerRecords struct{}
-
-func (noLoadBalancerRecords) BeginLoadBalancer(string, infra.LoadBalancer) func(infra.LoadBalancer, error) {
-	return func(infra.LoadBalancer, error) {}
-}
-func (noLoadBalancerRecords) ObserveLoadBalancer(infra.LoadBalancer)     {}
-func (noLoadBalancerRecords) CloseMissingLoadBalancers(string, []string) {}
