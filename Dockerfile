@@ -57,7 +57,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 
 FROM ghcr.io/opentofu/opentofu:1.13.11-minimal@sha256:e7cb7de7e0da44750e7023987ce7a9792c32965a538d21427dce33015fdb607e AS tofu-cli
 
-FROM python:3.13-slim-bookworm AS lab
+FROM python:3.15-slim-bookworm AS lab
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends nano openssh-client libnss-wrapper && \
     rm -rf /var/lib/apt/lists/* && pip install --no-cache-dir ansible-core==2.21.6 && \
