@@ -38,7 +38,7 @@ const uid1 = "0a1b2c3d-4e5f-6789-abcd-ef0123456789"
 func TestBeginLoadBalancerCreatesRecordAndOperation(t *testing.T) {
 	s, _, dir := newService(t)
 	finish := s.BeginLoadBalancer(infra.LoadBalancerCreate, lbFor(uid1))
-	persisted, err := os.ReadFile(filepath.Join(dir, "state.json"))
+	persisted, err := os.ReadFile(filepath.Join(dir, "state.json")) // #nosec G304 -- test temp dir
 	if err != nil || !strings.Contains(string(persisted), `"type":"CREATE_LOAD_BALANCER"`) || !strings.Contains(string(persisted), `"status":"RUNNING"`) {
 		t.Fatalf("operation not persisted before the mutation: %v %s", err, persisted)
 	}

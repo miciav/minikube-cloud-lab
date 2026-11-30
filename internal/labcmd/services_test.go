@@ -141,8 +141,10 @@ func ingressFixture() *dynamicfake.FakeDynamicClient {
 	kinds := map[schema.GroupVersionResource]string{{Version: "v1", Resource: "services"}: "ServiceList", {Version: "v1", Resource: "nodes"}: "NodeList", ingressGVR: "IngressList"}
 	objects := []runtime.Object{
 		&unstructured.Unstructured{Object: map[string]any{"apiVersion": "v1", "kind": "Service", "metadata": map[string]any{"name": "web", "namespace": "default"}, "spec": map[string]any{"type": "NodePort"}}},
-		&unstructured.Unstructured{Object: map[string]any{"apiVersion": "networking.k8s.io/v1", "kind": "Ingress", "metadata": map[string]any{"name": "example-ingress", "namespace": "default",
-			"annotations": map[string]any{"minikube-cloud-lab.io/host-endpoints": `[{"name":"http","servicePort":80,"nodePort":0,"hostPort":40080}]`, "minikube-cloud-lab.io/exposure-error": "backend default/api:8080: Service not found"}}}},
+		&unstructured.Unstructured{Object: map[string]any{"apiVersion": "networking.k8s.io/v1", "kind": "Ingress", "metadata": map[string]any{
+			"name": "example-ingress", "namespace": "default",
+			"annotations": map[string]any{"minikube-cloud-lab.io/host-endpoints": `[{"name":"http","servicePort":80,"nodePort":0,"hostPort":40080}]`, "minikube-cloud-lab.io/exposure-error": "backend default/api:8080: Service not found"},
+		}}},
 	}
 	return dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), kinds, objects...)
 }
