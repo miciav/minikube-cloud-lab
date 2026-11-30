@@ -298,6 +298,13 @@ func (c *Client) Billing(ctx context.Context, since string) (cloud.BillingReport
 
 func registryPath(name string) string { return "/v1/registries/" + url.PathEscape(name) }
 
+// LoadBalancers lists the Ingress load balancers that still exist.
+func (c *Client) LoadBalancers(ctx context.Context) ([]cloud.LoadBalancer, error) {
+	var result []cloud.LoadBalancer
+	_, err := c.request(ctx, http.MethodGet, "/v1/load-balancers", nil, &result)
+	return result, err
+}
+
 // Registries lists the managed container registries without credentials.
 func (c *Client) Registries(ctx context.Context) ([]cloud.Registry, error) {
 	var result []cloud.Registry

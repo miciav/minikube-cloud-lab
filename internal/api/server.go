@@ -194,6 +194,7 @@ func NewServer(svc *cloud.Service) http.Handler {
 	})
 	registerImageRoutes(mux, svc)
 	registerRegistryRoutes(mux, svc)
+	mux.HandleFunc("GET /v1/load-balancers", func(w http.ResponseWriter, _ *http.Request) { respond(w, 200, svc.LoadBalancers(), nil) })
 	mux.HandleFunc("GET /v1/instances", func(w http.ResponseWriter, _ *http.Request) { respond(w, 200, svc.Instances(), nil) })
 	mux.HandleFunc("POST /v1/instances", func(w http.ResponseWriter, r *http.Request) {
 		var request instanceRequest

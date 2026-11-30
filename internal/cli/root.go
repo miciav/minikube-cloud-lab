@@ -33,6 +33,7 @@ func newRoot(factory func(string) (infra.Infra, error)) *cobra.Command {
 	addOperationCommands(root)
 	addImageCommands(root)
 	addRegistryCommands(root)
+	addLoadBalancerCommands(root)
 	addInstanceCommands(root)
 	addGroupCommands(root)
 	addBillingCommands(root)
