@@ -103,7 +103,7 @@ func TestEnsureIngressRecreatesWithPreviousHostPort(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f.objects["proxy-1"].Image = "sha256:old-cloud-image"
+	f.objects["proxy-1"].resolved = "sha256:old-cloud-image"
 	again, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2")
 	if err != nil || again.HostPort != first.HostPort || f.created != 2 || f.objects["proxy-1"] != nil {
 		t.Fatalf("recreation: %+v vs %+v created=%d err=%v", again, first, f.created, err)
@@ -114,7 +114,7 @@ func TestEnsureIngressRecreatesWithPreviousHostPort(t *testing.T) {
 	if rulesIn(t, f, "proxy-2").Hosts == nil {
 		t.Fatal("rules not copied into the recreated relay")
 	}
-	f.objects["proxy-2"].Image = "sha256:old-cloud-image"
+	f.objects["proxy-2"].resolved = "sha256:old-cloud-image"
 	f.takenPorts = map[string]bool{"40080": true}
 	moved, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2")
 	if err != nil || moved.HostPort == 40080 || moved.HostPort == 0 || len(f.objects) != 1 {
@@ -139,5 +139,32 @@ func TestIngressRelaysAndRemove(t *testing.T) {
 	}
 	if _, err := m.EnsureIngress(t.Context(), "", testIngress(), Routes{}, "172.30.0.2"); err == nil {
 		t.Fatal("missing cluster must fail")
+	}
+}
+
+func TestEnsureIngressComparesResolvedImage(t *testing.T) {
+	f, m := newDockerFixture(t)
+	if _, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2"); err != nil {
+		t.Fatal(err)
+	}
+	// Podman may echo the requested reference in another form; only the resolved ID matters.
+	f.objects["proxy-1"].Image = "minikube-cloud-lab/cloud:dev"
+	if _, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2"); err != nil || f.created != 1 {
+		t.Fatalf("relay recreated for a reference spelling: created=%d err=%v", f.created, err)
+	}
+}
+
+func TestEnsureIngressKeepsRelayOnTransientInspectError(t *testing.T) {
+	f, m := newDockerFixture(t)
+	if _, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2"); err != nil {
+		t.Fatal(err)
+	}
+	f.failPath = "/containers/proxy-1/json"
+	if _, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2"); err == nil || f.objects["proxy-1"] == nil || f.created != 1 {
+		t.Fatalf("transient inspect error: err=%v kept=%v created=%d", err, f.objects["proxy-1"] != nil, f.created)
+	}
+	f.failPath = ""
+	if status, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2"); err != nil || status.HostPort != 40080 {
+		t.Fatalf("after recovery: %+v %v", status, err)
 	}
 }

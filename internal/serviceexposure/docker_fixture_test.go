@@ -30,6 +30,7 @@ type dockerRecord struct {
 	running          bool
 	observed         nat.PortMap
 	files            map[string][]byte
+	resolved         string // image ID Docker reports, while Config.Image keeps the requested reference
 }
 type dockerFixture struct {
 	mu                                sync.Mutex
@@ -114,6 +115,7 @@ func (f *dockerFixture) serve(w http.ResponseWriter, r *http.Request) {
 		record.ip = endpoint.IPAMConfig.IPv4Address
 		record.observed = nat.PortMap{}
 		record.files = map[string][]byte{}
+		record.resolved = record.Image
 		f.objects[record.id] = &record
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(container.CreateResponse{ID: record.id})
@@ -171,7 +173,7 @@ func (f *dockerFixture) serve(w http.ResponseWriter, r *http.Request) {
 		case action == "json":
 			settings := &container.NetworkSettings{Networks: map[string]*network.EndpointSettings{"lab-net": {IPAddress: v.ip}}}
 			settings.Ports = v.observed
-			_ = json.NewEncoder(w).Encode(container.InspectResponse{ContainerJSONBase: &container.ContainerJSONBase{ID: id, State: &container.State{Running: v.running}, HostConfig: &v.HostConfig}, Config: &v.Config, NetworkSettings: settings})
+			_ = json.NewEncoder(w).Encode(container.InspectResponse{ContainerJSONBase: &container.ContainerJSONBase{ID: id, Image: v.resolved, State: &container.State{Running: v.running}, HostConfig: &v.HostConfig}, Config: &v.Config, NetworkSettings: settings})
 		default:
 			fail(500, "unexpected container request: "+r.Method+" "+path)
 		}

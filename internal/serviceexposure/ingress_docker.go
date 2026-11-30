@@ -12,6 +12,7 @@ import (
 	"path"
 	"strconv"
 
+	cerrdefs "github.com/containerd/errdefs"
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/network"
 	"github.com/docker/go-connections/nat"
@@ -29,6 +30,9 @@ type IngressStatus struct {
 }
 
 var ingressPort = nat.Port(strconv.Itoa(IngressListenPort) + "/tcp")
+
+// errUnusableRelay marks a relay that must be replaced; other errors are transient and keep it.
+var errUnusableRelay = errors.New("unusable ingress relay")
 
 // IngressRelay is one Ingress relay container and its managed address.
 type IngressRelay struct{ ID, IP string }
@@ -79,34 +83,51 @@ func (m *Manager) EnsureIngress(ctx context.Context, cluster string, ing *networ
 		return IngressStatus{}, err
 	}
 	reserved := map[string]bool{}
-	previousPort := ""
+	var own []string
 	for _, c := range relays {
 		if c.Labels[clusterLabel] != cluster || c.Labels[uidLabel] != string(ing.UID) || c.Labels[typeLabel] != IngressRelayType {
 			reserved[c.Labels[ipLabel]] = true
 			continue
 		}
-		status, port, err := m.observeIngress(ctx, c.ID)
-		if err == nil {
-			return status, m.syncRules(ctx, c.ID, rules)
-		}
-		if port != "" {
-			previousPort = port
-		}
-		if err := m.remove(ctx, c.ID); err != nil {
-			return IngressStatus{}, err
-		}
-		delete(n.Containers, c.ID)
+		own = append(own, c.ID)
+	}
+	status, adopted, previousPort, err := m.adoptIngress(ctx, own, rules, n)
+	if adopted || err != nil {
+		return status, err
 	}
 	ip, err := freeRelayIP(n, prefix, reserved)
 	if err != nil {
 		return IngressStatus{}, err
 	}
-	status, err := m.createIngress(ctx, cluster, ing.UID, ip.String(), previousPort, rules)
+	status, err = m.createIngress(ctx, cluster, ing.UID, ip.String(), previousPort, rules)
 	if err != nil && previousPort != "" {
 		// The previous localhost port may have been taken meanwhile; accept a new one.
 		status, err = m.createIngress(ctx, cluster, ing.UID, ip.String(), "", rules)
 	}
 	return status, err
+}
+
+// adoptIngress keeps a usable relay of the Ingress and removes unusable ones, remembering
+// their host port; transient Docker errors keep the relay and are returned.
+func (m *Manager) adoptIngress(ctx context.Context, ids []string, rules []byte, n network.Inspect) (IngressStatus, bool, string, error) {
+	previousPort := ""
+	for _, id := range ids {
+		status, port, err := m.observeIngress(ctx, id)
+		if err == nil {
+			return status, true, "", m.syncRules(ctx, id, rules)
+		}
+		if !errors.Is(err, errUnusableRelay) {
+			return IngressStatus{}, false, "", err
+		}
+		if port != "" {
+			previousPort = port
+		}
+		if err := m.remove(ctx, id); err != nil {
+			return IngressStatus{}, false, "", err
+		}
+		delete(n.Containers, id)
+	}
+	return IngressStatus{}, false, previousPort, nil
 }
 
 func (m *Manager) createIngress(ctx context.Context, cluster string, uid types.UID, ip, hostPort string, rules []byte) (IngressStatus, error) {
@@ -138,6 +159,9 @@ func (m *Manager) createIngress(ctx context.Context, cluster string, uid types.U
 // whenever the binding is readable, so a replacement can try to keep it.
 func (m *Manager) observeIngress(ctx context.Context, id string) (IngressStatus, string, error) {
 	observed, err := m.client.ContainerInspect(ctx, id)
+	if cerrdefs.IsNotFound(err) {
+		return IngressStatus{}, "", fmt.Errorf("%w: %w", errUnusableRelay, err)
+	}
 	if err != nil {
 		return IngressStatus{}, "", err
 	}
@@ -147,33 +171,40 @@ func (m *Manager) observeIngress(ctx context.Context, id string) (IngressStatus,
 			port = b[0].HostPort
 		}
 	}
-	if observed.Config == nil || observed.Config.Image != m.image {
-		return IngressStatus{}, port, fmt.Errorf("ingress relay runs an outdated image")
+	// The resolved image ID, not the echoed reference, which Podman may spell differently.
+	if observed.ContainerJSONBase == nil || observed.Image != m.image || observed.Config == nil {
+		return IngressStatus{}, port, fmt.Errorf("%w: it runs an outdated image", errUnusableRelay)
 	}
 	if observed.State == nil || !observed.State.Running {
 		if err := m.client.ContainerStart(ctx, id, container.StartOptions{}); err != nil {
-			return IngressStatus{}, port, err
+			return IngressStatus{}, port, fmt.Errorf("%w: start: %w", errUnusableRelay, err)
 		}
 		if observed, err = m.client.ContainerInspect(ctx, id); err != nil {
 			return IngressStatus{}, port, err
 		}
 	}
+	status, err := m.ingressEndpoint(observed)
+	return status, port, err
+}
+
+// ingressEndpoint validates the relay's managed address and exclusive localhost binding.
+func (m *Manager) ingressEndpoint(observed container.InspectResponse) (IngressStatus, error) {
 	if observed.NetworkSettings == nil || observed.NetworkSettings.Networks[m.network] == nil {
-		return IngressStatus{}, port, fmt.Errorf("ingress relay is missing its managed network")
+		return IngressStatus{}, fmt.Errorf("%w: it is missing its managed network", errUnusableRelay)
 	}
 	ip := observed.NetworkSettings.Networks[m.network].IPAddress
 	if ip == "" || observed.Config.Labels[ipLabel] != ip {
-		return IngressStatus{}, port, fmt.Errorf("ingress relay address differs from its managed allocation")
+		return IngressStatus{}, fmt.Errorf("%w: its address differs from its managed allocation", errUnusableRelay)
 	}
 	b := observed.NetworkSettings.Ports[ingressPort]
 	if len(b) != 1 || b[0].HostIP != "127.0.0.1" {
-		return IngressStatus{}, port, fmt.Errorf("ingress relay has no exclusive localhost binding")
+		return IngressStatus{}, fmt.Errorf("%w: it has no exclusive localhost binding", errUnusableRelay)
 	}
 	hostPort, err := strconv.ParseInt(b[0].HostPort, 10, 32)
 	if err != nil || hostPort < 1 || hostPort > 65535 {
-		return IngressStatus{}, port, fmt.Errorf("ingress relay has an invalid host binding")
+		return IngressStatus{}, fmt.Errorf("%w: it has an invalid host binding", errUnusableRelay)
 	}
-	return IngressStatus{IP: ip, HostPort: int32(hostPort)}, b[0].HostPort, nil
+	return IngressStatus{IP: ip, HostPort: int32(hostPort)}, nil
 }
 
 // syncRules copies the rules only when they differ from the file inside the relay.
