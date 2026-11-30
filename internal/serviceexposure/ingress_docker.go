@@ -30,8 +30,11 @@ type IngressStatus struct {
 
 var ingressPort = nat.Port(strconv.Itoa(IngressListenPort) + "/tcp")
 
-// IngressRelays maps Ingress UID to relay container ID for one cluster.
-func (m *Manager) IngressRelays(ctx context.Context, cluster string) (map[types.UID]string, error) {
+// IngressRelay is one Ingress relay container and its managed address.
+type IngressRelay struct{ ID, IP string }
+
+// IngressRelays maps Ingress UID to its relay for one cluster.
+func (m *Manager) IngressRelays(ctx context.Context, cluster string) (map[types.UID]IngressRelay, error) {
 	if cluster == "" {
 		return nil, fmt.Errorf("cluster ownership is required")
 	}
@@ -39,10 +42,10 @@ func (m *Manager) IngressRelays(ctx context.Context, cluster string) (map[types.
 	if err != nil {
 		return nil, err
 	}
-	out := map[types.UID]string{}
+	out := map[types.UID]IngressRelay{}
 	for _, c := range rows {
 		if c.Labels[clusterLabel] == cluster && c.Labels[typeLabel] == IngressRelayType {
-			out[types.UID(c.Labels[uidLabel])] = c.ID
+			out[types.UID(c.Labels[uidLabel])] = IngressRelay{ID: c.ID, IP: c.Labels[ipLabel]}
 		}
 	}
 	return out, nil

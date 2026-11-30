@@ -106,9 +106,34 @@ type Registries interface {
 	RegistryBytes(context.Context, string) (int64, error)
 }
 
+// Operation types of Ingress load balancers, recorded with requester cloud.
+const (
+	LoadBalancerCreate = "CREATE_LOAD_BALANCER"
+	LoadBalancerDelete = "DELETE_LOAD_BALANCER"
+)
+
+// LoadBalancer is the observed state of one Ingress load balancer.
+type LoadBalancer struct {
+	Cluster, Namespace, Ingress, UID, IP string
+	HostPort                             int32
+	Rules                                int
+	Error                                string // joined problems; empty when healthy
+}
+
+// LoadBalancerReporter receives load balancer transitions from the exposure worker.
+// Implementations must not block on student operations: the worker holds the library lock.
+type LoadBalancerReporter interface {
+	// BeginLoadBalancer persists what must exist before the Docker mutation and returns its completion.
+	BeginLoadBalancer(kind string, lb LoadBalancer) (finish func(LoadBalancer, error))
+	// ObserveLoadBalancer refreshes the record of an existing relay without recording an operation.
+	ObserveLoadBalancer(lb LoadBalancer)
+	// CloseMissingLoadBalancers closes records of the cluster whose UID is not kept, after a complete Ingress list.
+	CloseMissingLoadBalancers(cluster string, keep []string)
+}
+
 // Infra manages cluster and machine lifecycles.
 type Infra interface {
-	RunServiceExposure(context.Context) error
+	RunServiceExposure(context.Context, LoadBalancerReporter) error
 	CreateCluster(context.Context, ClusterSpec) error
 	DeleteCluster(context.Context, string) error
 	AddMachine(context.Context, string) (Machine, error)
