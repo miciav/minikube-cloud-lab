@@ -8,7 +8,8 @@ Run the commands from a checkout after `source scripts/configure.sh`. `cloud` ma
 | `lab install monitoring` / `lab status monitoring` / `lab uninstall monitoring` | Start, inspect or stop collection. History survives uninstall. |
 | `lab purge monitoring --yes` | Erase the disabled module’s history. |
 | `cloud serve` | Starts the management API and externalgrpc service; `--data-dir`, `--api` (loopback), `--grpc` |
-| `cloud machine-types list` | Displays the catalog |
+| `cloud machine-types list` | Displays the catalog with `PRICE_EUR_HOUR` |
+| `cloud billing [--since 30m\|RFC3339]` | Shows the cost since the last reset or since a Go duration or RFC3339 time, per resource (`STATUS` `accruing` or `ended`, costs with six decimals) with a `TOTAL` line; see [costs](tutorials/billing/costs.md) |
 | `cloud clusters create NAME` | `--machine-type lab-small`, `--min-nodes 1`, `--max-nodes 3`, `--async` |
 | `cloud clusters list` | Lists the managed cluster |
 | `cloud clusters describe NAME` | Displays machine type, size limits, and status |
@@ -35,6 +36,9 @@ Run the commands from a checkout after `source scripts/configure.sh`. `cloud` ma
 | `cloud disks create NAME` / `attach NAME` / `detach NAME` / `delete NAME` | Manage a standalone instance data disk |
 | `cloud disks list` / `cloud disks shell INSTANCE DISK` | Inspect disks or open the rootless disk console |
 | `cloud storage status` | Inspect the Kubernetes volume allocation budget |
+| `cloud registries create NAME` / `delete NAME [--force]` | Create a container registry at `NAME.registry:5000` (at most 3), or delete it; a registry that holds images needs `--force`; see the [registry tutorial](tutorials/compute/container-registry.md) |
+| `cloud registries list` / `images NAME` | List registries, or the repositories and tags in one with size in bytes |
+| `cloud registries credentials NAME --push\|--pull` | Print the endpoint, user name and password of the read/write or read-only account |
 
 ## Growing an existing cluster
 
