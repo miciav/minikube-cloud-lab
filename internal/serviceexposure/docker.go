@@ -273,8 +273,9 @@ func (m *Manager) owned(ctx context.Context, cluster string, uid types.UID) ([]c
 	if err != nil {
 		return nil, err
 	}
+	// Ingress relays have their own lifecycle; Service paths never prune them.
 	return slices.DeleteFunc(rows, func(c container.Summary) bool {
-		return c.Labels[clusterLabel] != cluster || uid != "" && c.Labels[uidLabel] != string(uid)
+		return c.Labels[clusterLabel] != cluster || c.Labels[typeLabel] == IngressRelayType || uid != "" && c.Labels[uidLabel] != string(uid)
 	}), nil
 }
 
@@ -321,9 +322,18 @@ func (m *Manager) prune(ctx context.Context, rows []container.Summary, keep []ty
 	return errors.Join(failures...)
 }
 
-// DeleteCluster does not require a Kubernetes API or minikube profile.
+// DeleteCluster removes every relay of the cluster, Ingress relays included.
+// It does not require a Kubernetes API or minikube profile.
 func (m *Manager) DeleteCluster(ctx context.Context, cluster string) error {
-	return m.Prune(ctx, cluster, nil)
+	if cluster == "" {
+		return fmt.Errorf("cluster ownership is required")
+	}
+	rows, err := m.relays(ctx)
+	if err != nil {
+		return err
+	}
+	rows = slices.DeleteFunc(rows, func(c container.Summary) bool { return c.Labels[clusterLabel] != cluster })
+	return m.prune(ctx, rows, nil)
 }
 
 func forwardHash(kind corev1.ServiceType, forwards []Forward) string {

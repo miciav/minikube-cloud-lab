@@ -30,7 +30,7 @@ Run the commands from a checkout after `source scripts/configure.sh`. `cloud` ma
 | `cloud operations describe ID` | Displays one operation |
 | `lab install MODULE` / `lab status MODULE` / `lab uninstall MODULE` | Manage `autoscaler`, `instance-autoscaling` or `yakd`; see [scope and removal](../README.md#optional-modules) |
 | `lab load start` / `lab load stop` | Creates / deletes the workload; `start --replicas N` |
-| `lab services` | Show local endpoints for exposed Kubernetes Services |
+| `lab services` | Show local endpoints for exposed Kubernetes Services and Ingress load balancers |
 | `cloud groups create NAME` / `resize NAME` / `delete NAME` | Create a group, change desired capacity or remove its members; `--bootstrap` is optional with a personal image |
 | `cloud groups list` / `describe NAME` | Inspect desired and ready capacity |
 | `cloud disks create NAME` / `attach NAME` / `detach NAME` / `delete NAME` | Manage a standalone instance data disk |
@@ -39,6 +39,7 @@ Run the commands from a checkout after `source scripts/configure.sh`. `cloud` ma
 | `cloud registries create NAME` / `delete NAME [--force]` | Create a container registry at `NAME.registry:5000` (at most 3), or delete it; a registry that holds images needs `--force`; see the [registry tutorial](tutorials/compute/container-registry.md) |
 | `cloud registries list` / `images NAME` | List registries, or the repositories and tags in one with size in bytes |
 | `cloud registries credentials NAME --push\|--pull` | Print the endpoint, user name and password of the read/write or read-only account |
+| `cloud load-balancers list` | List the HTTP load balancers the cloud runs for Ingresses, with address, local endpoint, rule count and status; see [Ingress load balancers](operations.md#ingress-load-balancers) |
 
 ## Growing an existing cluster
 

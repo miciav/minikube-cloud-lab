@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	apierrors "k8s.io/apimachinery/pkg/api/errors"
 	"k8s.io/apimachinery/pkg/api/meta"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime"
@@ -49,7 +50,7 @@ func TestServicesReadsEndpointsAndRespectsConnection(t *testing.T) {
 		objects = append(objects, &unstructured.Unstructured{Object: map[string]any{"apiVersion": "v1", "kind": "Service", "metadata": map[string]any{"name": entry.name, "namespace": "lesson", "annotations": map[string]any{endpoint: entry.ports, "minikube-cloud-lab.io/exposure-error": entry.problem}}, "spec": map[string]any{"type": entry.kind, "ports": ports}}})
 	}
 	gvr := schema.GroupVersionResource{Version: "v1", Resource: "services"}
-	client := dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), map[schema.GroupVersionResource]string{gvr: "ServiceList", {Version: "v1", Resource: "nodes"}: "NodeList"}, objects...)
+	client := dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), map[schema.GroupVersionResource]string{gvr: "ServiceList", {Version: "v1", Resource: "nodes"}: "NodeList", ingressGVR: "IngressList"}, objects...)
 	root := newRoot(func(path, context string) (dynamic.Interface, meta.RESTMapper, error) {
 		if path != "private-config" || context != "lesson" {
 			t.Fatalf("connection flags lost: %q %q", path, context)
@@ -110,7 +111,7 @@ func TestServicesReportsConnectionAndAPIErrors(t *testing.T) {
 	}
 	for _, resource := range []string{"services", "nodes"} {
 		t.Run(resource, func(t *testing.T) {
-			client := dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), map[schema.GroupVersionResource]string{{Version: "v1", Resource: "services"}: "ServiceList", {Version: "v1", Resource: "nodes"}: "NodeList"})
+			client := dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), map[schema.GroupVersionResource]string{{Version: "v1", Resource: "services"}: "ServiceList", {Version: "v1", Resource: "nodes"}: "NodeList", ingressGVR: "IngressList"})
 			client.PrependReactor("list", resource, func(ktesting.Action) (bool, runtime.Object, error) { return true, nil, errors.New("API down") })
 			root := newRoot(func(string, string) (dynamic.Interface, meta.RESTMapper, error) { return client, nil, nil })
 			root.SetOut(io.Discard)
@@ -120,5 +121,64 @@ func TestServicesReportsConnectionAndAPIErrors(t *testing.T) {
 				t.Fatalf("hidden %s API error: %v", resource, err)
 			}
 		})
+	}
+}
+
+var ingressGVR = schema.GroupVersionResource{Group: "networking.k8s.io", Version: "v1", Resource: "ingresses"}
+
+func servicesOutput(t *testing.T, client *dynamicfake.FakeDynamicClient) (string, error) {
+	t.Helper()
+	root := newRoot(func(string, string) (dynamic.Interface, meta.RESTMapper, error) { return client, mapper(), nil })
+	var out bytes.Buffer
+	root.SetOut(&out)
+	root.SetErr(io.Discard)
+	root.SetArgs([]string{"services"})
+	err := root.ExecuteContext(t.Context())
+	return out.String(), err
+}
+
+func ingressFixture() *dynamicfake.FakeDynamicClient {
+	kinds := map[schema.GroupVersionResource]string{{Version: "v1", Resource: "services"}: "ServiceList", {Version: "v1", Resource: "nodes"}: "NodeList", ingressGVR: "IngressList"}
+	objects := []runtime.Object{
+		&unstructured.Unstructured{Object: map[string]any{"apiVersion": "v1", "kind": "Service", "metadata": map[string]any{"name": "web", "namespace": "default"}, "spec": map[string]any{"type": "NodePort"}}},
+		&unstructured.Unstructured{Object: map[string]any{"apiVersion": "networking.k8s.io/v1", "kind": "Ingress", "metadata": map[string]any{
+			"name": "example-ingress", "namespace": "default",
+			"annotations": map[string]any{"minikube-cloud-lab.io/host-endpoints": `[{"name":"http","servicePort":80,"nodePort":0,"hostPort":40080}]`, "minikube-cloud-lab.io/exposure-error": "backend default/api:8080: Service not found"},
+		}}},
+	}
+	return dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), kinds, objects...)
+}
+
+func TestServicesListsIngressLoadBalancers(t *testing.T) {
+	out, err := servicesOutput(t, ingressFixture())
+	if err != nil {
+		t.Fatal(err)
+	}
+	var ingress string
+	for _, line := range strings.Split(out, "\n") {
+		if strings.Contains(line, "example-ingress") {
+			ingress = line
+		}
+	}
+	fields := strings.Fields(ingress)
+	if len(fields) < 5 || fields[0] != "default" || fields[2] != "Ingress" || fields[3] != "127.0.0.1:40080" || fields[4] != "-" ||
+		!strings.HasSuffix(ingress, "backend default/api:8080: Service not found") || !strings.Contains(out, "web") {
+		t.Fatalf("ingress row %q in\n%s", ingress, out)
+	}
+}
+
+func TestServicesIgnoresForbiddenIngressList(t *testing.T) {
+	client := ingressFixture()
+	client.PrependReactor("list", "ingresses", func(ktesting.Action) (bool, runtime.Object, error) {
+		return true, nil, apierrors.NewForbidden(schema.GroupResource{Group: "networking.k8s.io", Resource: "ingresses"}, "", errors.New("RBAC"))
+	})
+	out, err := servicesOutput(t, client)
+	if err != nil || !strings.Contains(out, "web") || strings.Contains(out, "example-ingress") {
+		t.Fatalf("forbidden Ingress list: %v\n%s", err, out)
+	}
+	client = ingressFixture()
+	client.PrependReactor("list", "ingresses", func(ktesting.Action) (bool, runtime.Object, error) { return true, nil, errors.New("API down") })
+	if _, err := servicesOutput(t, client); err == nil || !strings.Contains(err.Error(), "API down") {
+		t.Fatalf("hidden Ingress API error: %v", err)
 	}
 }

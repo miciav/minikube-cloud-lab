@@ -60,7 +60,7 @@ func serveCommand(factory func(string) (infra.Infra, error)) *cobra.Command {
 		workerDone := make(chan struct{})
 		go func() {
 			defer close(workerDone)
-			if err := inf.RunServiceExposure(workerCtx); err != nil && workerCtx.Err() == nil {
+			if err := inf.RunServiceExposure(workerCtx, svc); err != nil && workerCtx.Err() == nil {
 				logger.Error("service exposure stopped", "error", err)
 			}
 		}()

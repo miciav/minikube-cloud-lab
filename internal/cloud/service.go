@@ -250,6 +250,8 @@ func (s *Service) DeleteClusterIfUnchanged(name, requester string, expected *tim
 		if err == nil {
 			st.Clusters = []Cluster{}
 			st.Machines = []Machine{}
+			// Cluster deletion removed the relays; its own operation covers their records.
+			st.closeLoadBalancers(func(lb LoadBalancer) bool { return lb.Cluster != name }, time.Now().UTC())
 		} else {
 			c, _ := st.cluster(name)
 			c.Status = "ERROR"

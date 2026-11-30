@@ -3,6 +3,7 @@ package cli
 import (
 	"encoding/json"
 	"fmt"
+	"time"
 
 	"github.com/spf13/cobra"
 
@@ -19,5 +20,16 @@ func proxyCommand() *cobra.Command {
 		return serviceexposure.RunProxy(cmd.Context(), forwards)
 	}}
 	cmd.Flags().StringVar(&config, "config-json", "", "Internal TCP relay configuration")
+	return cmd
+}
+
+func ingressProxyCommand() *cobra.Command {
+	var rules string
+	cmd := &cobra.Command{Use: "ingress-proxy", Hidden: true, Args: cobra.NoArgs, RunE: func(cmd *cobra.Command, _ []string) error {
+		listen := fmt.Sprintf(":%d", serviceexposure.IngressListenPort)
+		return serviceexposure.RunIngressProxy(cmd.Context(), rules, listen, time.Second)
+	}}
+	cmd.Flags().StringVar(&rules, "rules", "", "Internal Ingress routing table")
+	_ = cmd.MarkFlagRequired("rules")
 	return cmd
 }

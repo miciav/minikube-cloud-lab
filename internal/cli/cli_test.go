@@ -282,7 +282,7 @@ type exposureBackend struct {
 	failure          error
 }
 
-func (b *exposureBackend) RunServiceExposure(ctx context.Context) error {
+func (b *exposureBackend) RunServiceExposure(ctx context.Context, _ infra.LoadBalancerReporter) error {
 	close(b.started)
 	defer close(b.stopped)
 	if b.failure != nil {

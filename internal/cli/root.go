@@ -24,7 +24,7 @@ func newRoot(factory func(string) (infra.Infra, error)) *cobra.Command {
 		url = "http://127.0.0.1:8080"
 	}
 	root.PersistentFlags().String("api-url", url, "Cloud management API URL")
-	root.AddCommand(serveCommand(factory), proxyCommand())
+	root.AddCommand(serveCommand(factory), proxyCommand(), ingressProxyCommand())
 	addClusterCommands(root)
 	addMachineCommands(root)
 	addVolumeCommands(root)
@@ -33,6 +33,7 @@ func newRoot(factory func(string) (infra.Infra, error)) *cobra.Command {
 	addOperationCommands(root)
 	addImageCommands(root)
 	addRegistryCommands(root)
+	addLoadBalancerCommands(root)
 	addInstanceCommands(root)
 	addGroupCommands(root)
 	addBillingCommands(root)

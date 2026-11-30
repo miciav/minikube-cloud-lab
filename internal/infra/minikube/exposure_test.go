@@ -14,6 +14,8 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/tools/clientcmd"
 	clientapi "k8s.io/client-go/tools/clientcmd/api"
+
+	"github.com/miciav/minikube-cloud-lab/internal/infra"
 )
 
 func TestExposureUsesPrivateManagedContext(t *testing.T) {
@@ -98,14 +100,20 @@ func TestExposureFindsProfilesCreatedByMinikube(t *testing.T) {
 	if err := config.SaveProfile("demo", &config.ClusterConfig{Name: "demo", Nodes: []config.Node{{ControlPlane: true, IP: "172.30.0.2"}}}); err != nil {
 		t.Fatal(err)
 	}
-	listed := false
-	inspected := false
+	listed, inspected, ingresses := false, false, false
 	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		switch {
 		case r.URL.Path == "/api/v1/services":
 			listed = true
 			_, _ = w.Write([]byte(`{"apiVersion":"v1","kind":"ServiceList","items":[]}`))
+		case r.URL.Path == "/apis/networking.k8s.io/v1/ingressclasses/cloud":
+			_, _ = w.Write([]byte(`{"apiVersion":"networking.k8s.io/v1","kind":"IngressClass","metadata":{"name":"cloud"}}`))
+		case r.URL.Path == "/apis/networking.k8s.io/v1/ingresses":
+			ingresses = true
+			_, _ = w.Write([]byte(`{"apiVersion":"networking.k8s.io/v1","kind":"IngressList","items":[]}`))
+		case r.URL.Path == "/api/v1/nodes":
+			_, _ = w.Write([]byte(`{"apiVersion":"v1","kind":"NodeList","items":[]}`))
 		case strings.HasSuffix(r.URL.Path, "/containers/json"):
 			_, _ = w.Write([]byte(`[]`))
 		case strings.HasSuffix(r.URL.Path, "/json"):
@@ -129,10 +137,22 @@ func TestExposureFindsProfilesCreatedByMinikube(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = client.Close() }()
-	if err := b.reconcileServices(t.Context(), client); err != nil {
+	closed := []string{}
+	if err := b.reconcileServices(t.Context(), client, closingReporter{&closed}); err != nil {
 		t.Fatal(err)
 	}
-	if !listed || !inspected {
-		t.Fatalf("profile was ignored: listed=%v inspected=%v", listed, inspected)
+	if !listed || !inspected || !ingresses || len(closed) != 1 || closed[0] != "demo" {
+		t.Fatalf("profile was ignored: listed=%v inspected=%v ingresses=%v closed=%v", listed, inspected, ingresses, closed)
 	}
+}
+
+// closingReporter records which clusters completed an Ingress pass.
+type closingReporter struct{ closed *[]string }
+
+func (closingReporter) BeginLoadBalancer(string, infra.LoadBalancer) func(infra.LoadBalancer, error) {
+	return func(infra.LoadBalancer, error) {}
+}
+func (closingReporter) ObserveLoadBalancer(infra.LoadBalancer) {}
+func (r closingReporter) CloseMissingLoadBalancers(cluster string, _ []string) {
+	*r.closed = append(*r.closed, cluster)
 }

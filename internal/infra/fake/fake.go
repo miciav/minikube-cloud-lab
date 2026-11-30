@@ -160,7 +160,10 @@ users:
 }
 
 // RunServiceExposure waits for daemon shutdown without background work.
-func (f *Infra) RunServiceExposure(ctx context.Context) error { <-ctx.Done(); return nil }
+func (f *Infra) RunServiceExposure(ctx context.Context, _ infra.LoadBalancerReporter) error {
+	<-ctx.Done()
+	return nil
+}
 
 // CreateInstance starts an instance at the next fake address.
 func (f *Infra) CreateInstance(ctx context.Context, spec infra.InstanceSpec) (infra.Instance, error) {

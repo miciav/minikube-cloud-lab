@@ -34,3 +34,24 @@ func TestServiceProxyCommand(t *testing.T) {
 		t.Fatalf("normal proxy cancellation: %v", err)
 	}
 }
+
+func TestIngressProxyCommandIsHiddenAndRequiresRules(t *testing.T) {
+	root := NewRoot()
+	found, _, err := root.Find([]string{"ingress-proxy"})
+	if err != nil || found.Name() != "ingress-proxy" || !found.Hidden {
+		t.Fatalf("ingress-proxy command = %v, %v", found, err)
+	}
+	root.SetOut(io.Discard)
+	root.SetErr(io.Discard)
+	root.SetArgs([]string{"ingress-proxy"})
+	if err := root.ExecuteContext(t.Context()); err == nil || !strings.Contains(err.Error(), `"rules" not set`) {
+		t.Fatalf("missing --rules = %v", err)
+	}
+	root = NewRoot()
+	root.SetOut(io.Discard)
+	root.SetErr(io.Discard)
+	root.SetArgs([]string{"ingress-proxy", "--rules", t.TempDir() + "/missing.json"})
+	if err := root.ExecuteContext(t.Context()); err == nil || !strings.Contains(err.Error(), "read ingress rules") {
+		t.Fatalf("missing rules file = %v", err)
+	}
+}

@@ -11,6 +11,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/minikube/pkg/minikube/config"
 
+	"github.com/miciav/minikube-cloud-lab/internal/infra"
 	"github.com/miciav/minikube-cloud-lab/internal/serviceexposure"
 )
 
@@ -24,7 +25,7 @@ func (i *Infra) exposureClient(name string) (kubernetes.Interface, error) {
 }
 
 // RunServiceExposure owns the polling worker until the daemon cancels it.
-func (i *Infra) RunServiceExposure(ctx context.Context) error {
+func (i *Infra) RunServiceExposure(ctx context.Context, lbs infra.LoadBalancerReporter) error {
 	if i.network == "" {
 		<-ctx.Done()
 		return nil
@@ -44,7 +45,7 @@ func (i *Infra) RunServiceExposure(ctx context.Context) error {
 		// Capacity operations hold the same lock; exposure catches up after they finish.
 		if libraryMu.TryLock() {
 			tick, cancel := context.WithTimeout(ctx, 10*time.Second)
-			err := i.reconcileServices(tick, client)
+			err := i.reconcileServices(tick, client, lbs)
 			cancel()
 			libraryMu.Unlock()
 			if err != nil && ctx.Err() == nil {
@@ -59,7 +60,7 @@ func (i *Infra) RunServiceExposure(ctx context.Context) error {
 	}
 }
 
-func (i *Infra) reconcileServices(ctx context.Context, client *dockerclient.Client) error {
+func (i *Infra) reconcileServices(ctx context.Context, client *dockerclient.Client, lbs infra.LoadBalancerReporter) error {
 	if err := i.selectCluster(""); err != nil {
 		return err
 	}
@@ -104,6 +105,7 @@ func (i *Infra) reconcileServices(ctx context.Context, client *dockerclient.Clie
 			}
 			manager := serviceexposure.NewManager(client, i.network, i.relayImage)
 			failures = append(failures, serviceexposure.Reconcile(ctx, kube, manager, entry.Name(), node.IP))
+			failures = append(failures, serviceexposure.ReconcileIngresses(ctx, kube, manager, entry.Name(), node.IP, lbs))
 			break
 		}
 	}
