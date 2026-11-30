@@ -3,8 +3,10 @@
 # started with `docker compose` from this checkout and host kubectl pointing at a cluster created by it.
 set -euo pipefail
 : "${KUBECONFIG:?use an isolated lab kubeconfig}"
-cd "$(dirname -- "${BASH_SOURCE[0]}")/../kubernetes/lecture03"
-cloud() { docker compose exec -T cloud cloud "$@"; }
+root=$(cd "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cd "$root/kubernetes/lecture03"
+# Compose reads .env from the working directory, so it runs from the repository root.
+cloud() { (cd "$root" && docker compose exec -T cloud cloud "$@"); }
 body=$(mktemp)
 cleanup() {
     kubectl delete ingress example-ingress hosts-ingress fruit-ingress --ignore-not-found >/dev/null 2>&1 || true
