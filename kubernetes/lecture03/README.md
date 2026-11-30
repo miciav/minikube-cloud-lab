@@ -57,6 +57,7 @@ Check the context, namespace (`default` or empty), capacity and exercise object 
 | KEDA Cron scaler | `keda/` | Replicas follow a UTC window, 0 → 2 → 0, with an HPA created by KEDA |
 | CRD | `crontab-crd.yml`, `crontab-example.yml` | Register a type, then create, read and delete an object |
 | MySQL Operator | `mysql-operator-26.10.0-2.3.1/`, `mycluster.yml` | Three ONLINE members and a SQL connection through Router |
+| Gateway API | `gateway/gateway.yaml`, `example-route.yaml`, `apple-pod-svc.yaml`, `banana-pod-svc.yaml` | Host- and path-based routes reach `web`, `web2`, `apple` and `banana` through one Gateway |
 
 VPA follows HPA. Cluster Autoscaler and KEDA precede the Kubernetes extension exercises. The hidden PostgreSQL slides are outside this lesson. References use slide titles so they still work when instructors insert slides.
 
@@ -87,6 +88,53 @@ The password `cloud` is the public example from the slides, for the isolated lab
 Check the actual domain in CoreDNS. This operator tag detects it automatically. The recorded run used `cluster.local`, but provider versions can differ. Wait for ONLINE with three members, then verify connectivity and membership with `verify-mysql.sql`.
 
 Sources include [installation](https://dev.mysql.com/doc/mysql-operator/en/mysql-operator-installation-kubectl.html), [InnoDB Cluster](https://dev.mysql.com/doc/mysql-operator/en/mysql-operator-innodbcluster-simple-kubectl.html) and [DNS detection in this tag](https://github.com/mysql/mysql-operator/blob/26.10.0-2.3.1/mysqloperator/controller/kubeutils.py).
+
+### Gateway API
+
+The *Lab session 10* deck (`CC-Esercitazione Inf11`) routes HTTP traffic with Gateway API instead of Ingress, because ingress-nginx was retired in March 2026. The lab uses Envoy Gateway v1.10.0, which upstream tests with Kubernetes 1.34–1.37. Its install manifest is 4.3 MB, too large to keep in the repository, so download it from the release and check its digest. **Not yet run on a lab cluster.**
+
+```sh
+curl -fsSLo /tmp/envoy-gateway-v1.10.0.yaml https://github.com/envoyproxy/gateway/releases/download/v1.10.0/install.yaml
+echo "f87f4d59b983aa760da52a2a0002c612028106fe69beefdf3d30cfb03905944e  /tmp/envoy-gateway-v1.10.0.yaml" | shasum -a 256 -c
+kubectl apply --server-side -f /tmp/envoy-gateway-v1.10.0.yaml
+kubectl -n envoy-gateway-system wait --for=condition=Available deployment/envoy-gateway --timeout=5m
+kubectl apply -f gateway/gateway.yaml
+kubectl wait --for=condition=Programmed gateway/lab-gateway --timeout=5m
+lab services
+```
+
+`gateway/gateway.yaml` creates the `lab` GatewayClass and the `lab-gateway` Gateway on port 80. It also sets `externalTrafficPolicy: Cluster`, which the lab LoadBalancer relay requires, because Envoy Gateway defaults to `Local`. `lab services` lists the Envoy Service in `envoy-gateway-system`; its LOCAL_ENDPOINT `127.0.0.1:PORT` replaces `minikube ip` in the deck. Use `lab services` instead of `minikube service web --url` for the NodePort check.
+
+Exercise 1 applies `example-route.yaml`, an HTTPRoute from `hello-world.info` to `web:8080`. Replace PORT with the Gateway's local port:
+
+```sh
+kubectl apply -f example-route.yaml
+kubectl get httproute example-route
+curl -i http://127.0.0.1:PORT/
+curl -i --resolve hello-world.info:PORT:127.0.0.1 http://hello-world.info:PORT/
+```
+
+The first request carries no matching host, so Envoy returns 404. After adding `127.0.0.1 hello-world.info` to `/etc/hosts`, `curl http://hello-world.info:PORT/` works. Exercise 2 adds this rule; the URLRewrite filter replaces the `rewrite-target` annotation:
+
+```yaml
+    - matches:
+        - path:
+            type: PathPrefix
+            value: /v2
+      filters:
+        - type: URLRewrite
+          urlRewrite:
+            path:
+              type: ReplacePrefixMatch
+              replacePrefixMatch: /
+      backendRefs:
+        - name: web2
+          port: 8080
+```
+
+Exercise 3 lists `web.hello-world.info` and `web2.hello-world.info` under `hostnames`, one HTTPRoute per host. Exercise 4 applies `apple-pod-svc.yaml` and `banana-pod-svc.yaml` (Services on port 5678); students write `fruit-route.yaml` for `fruit.info` with `/apple` and `/banana`. For Exercise 5 on a remote VM, forward a local port to the Gateway endpoint, for example `ssh -L 8080:127.0.0.1:PORT -p 57069 studente@<vm-ip>`, and open `http://fruit.info:8080`. In the sidecar exercise, use `storageClassName: cloud-standard`.
+
+Cleanup: delete the exercise routes, Deployments and Services, then `kubectl delete -f gateway/gateway.yaml` and `kubectl delete -f /tmp/envoy-gateway-v1.10.0.yaml`. Check with `lab services` that the Envoy relay is gone.
 
 ## Cleanup and results
 
