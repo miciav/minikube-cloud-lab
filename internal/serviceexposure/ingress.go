@@ -5,6 +5,7 @@ import (
 	"net"
 	"slices"
 	"strconv"
+	"strings"
 
 	corev1 "k8s.io/api/core/v1"
 	networkingv1 "k8s.io/api/networking/v1"
@@ -50,20 +51,28 @@ func IngressRoutes(ing *networkingv1.Ingress, services map[string]*corev1.Servic
 		b := resolve(*ing.Spec.DefaultBackend)
 		routes.Default = &b
 	}
+	// Rules that repeat a host are merged, as ingress-nginx and ALB do; otherwise the first
+	// rule's paths would shadow the later ones.
+	index := map[string]int{}
 	for _, rule := range ing.Spec.Rules {
 		if rule.HTTP == nil {
 			continue
 		}
-		host := HostRule{Host: rule.Host}
+		host := strings.ToLower(rule.Host)
+		i, seen := index[host]
+		if !seen {
+			i = len(routes.Hosts)
+			index[host] = i
+			routes.Hosts = append(routes.Hosts, HostRule{Host: host})
+		}
 		for _, p := range rule.HTTP.Paths {
 			path := p.Path
 			if path == "" {
 				path = "/"
 			}
 			exact := p.PathType != nil && *p.PathType == networkingv1.PathTypeExact
-			host.Paths = append(host.Paths, PathRule{Path: path, Exact: exact, Backend: resolve(p.Backend)})
+			routes.Hosts[i].Paths = append(routes.Hosts[i].Paths, PathRule{Path: path, Exact: exact, Backend: resolve(p.Backend)})
 		}
-		routes.Hosts = append(routes.Hosts, host)
 	}
 	return routes, problems
 }

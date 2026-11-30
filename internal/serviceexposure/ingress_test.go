@@ -157,3 +157,29 @@ func TestIngressRoutesReportsTLSUnsupported(t *testing.T) {
 		t.Fatalf("RuleCount with defaultBackend = %d", n)
 	}
 }
+
+func TestIngressRoutesMergesRulesWithSameHost(t *testing.T) {
+	prefix := func(path, svc string) networkingv1.HTTPIngressPath {
+		return networkingv1.HTTPIngressPath{Path: path, PathType: pathType(networkingv1.PathTypePrefix), Backend: serviceBackend(svc, networkingv1.ServiceBackendPort{Number: 8080})}
+	}
+	rule := func(host string, p networkingv1.HTTPIngressPath) networkingv1.IngressRule {
+		return networkingv1.IngressRule{Host: host, IngressRuleValue: networkingv1.IngressRuleValue{HTTP: &networkingv1.HTTPIngressRuleValue{Paths: []networkingv1.HTTPIngressPath{p}}}}
+	}
+	ing := ingressFor(prefix("/", "web"))
+	ing.Spec.Rules = append(ing.Spec.Rules, rule("hello-world.info", prefix("/v2", "web2")), rule("", prefix("/a", "web")), rule("", prefix("/b", "web2")))
+	services := map[string]*corev1.Service{"default/web": nodePortService("web", corev1.ServiceTypeNodePort), "default/web2": nodePortService("web2", corev1.ServiceTypeNodePort)}
+	routes, problems := IngressRoutes(ing, services, nodes)
+	if len(problems) != 0 || len(routes.Hosts) != 2 {
+		t.Fatalf("routes %+v problems %v", routes, problems)
+	}
+	for _, c := range []struct{ host, path, want string }{
+		{"hello-world.info", "/", "default/web:8080"},
+		{"hello-world.info", "/v2", "default/web2:8080"},
+		{"other", "/a", "default/web:8080"},
+		{"other", "/b", "default/web2:8080"},
+	} {
+		if got, ok := routes.Match(c.host, c.path); !ok || got.Name != c.want {
+			t.Errorf("Match(%s, %s) = %q, %v", c.host, c.path, got.Name, ok)
+		}
+	}
+}
