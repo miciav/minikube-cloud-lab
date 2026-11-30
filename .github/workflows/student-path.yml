@@ -19,6 +19,8 @@ on:
       - 'tools/instance-autoscaler/**'
       - 'tests/instance-*.sh'
       - 'tests/service-exposure.sh'
+      - 'tests/lecture03-gateway.sh'
+      - 'kubernetes/lecture03/**'
       - '.github/workflows/student-path.yml'
 permissions:
   contents: read
@@ -153,6 +155,7 @@ jobs:
           kubectl -n yakd-dashboard rollout status deployment/yakd-dashboard --timeout=5m
           curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:8080/v1/clusters/demo/dashboard
           lab uninstall instance-autoscaling
+          bash tests/lecture03-gateway.sh
           bash tests/storage-capacity.sh
           bash tests/storage.sh prepare
           cloud clusters delete demo
