@@ -1,0 +1,210 @@
+package serviceexposure
+
+import (
+	"archive/tar"
+	"bytes"
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"path"
+	"strconv"
+
+	"github.com/docker/docker/api/types/container"
+	"github.com/docker/docker/api/types/network"
+	"github.com/docker/go-connections/nat"
+	networkingv1 "k8s.io/api/networking/v1"
+	"k8s.io/apimachinery/pkg/types"
+)
+
+// IngressRelayType is the typeLabel value of Ingress relays; Service paths skip them.
+const IngressRelayType = "Ingress"
+
+// IngressStatus is the observed address and localhost port of one Ingress load balancer.
+type IngressStatus struct {
+	IP       string
+	HostPort int32
+}
+
+var ingressPort = nat.Port(strconv.Itoa(IngressListenPort) + "/tcp")
+
+// IngressRelays maps Ingress UID to relay container ID for one cluster.
+func (m *Manager) IngressRelays(ctx context.Context, cluster string) (map[types.UID]string, error) {
+	if cluster == "" {
+		return nil, fmt.Errorf("cluster ownership is required")
+	}
+	rows, err := m.relays(ctx)
+	if err != nil {
+		return nil, err
+	}
+	out := map[types.UID]string{}
+	for _, c := range rows {
+		if c.Labels[clusterLabel] == cluster && c.Labels[typeLabel] == IngressRelayType {
+			out[types.UID(c.Labels[uidLabel])] = c.ID
+		}
+	}
+	return out, nil
+}
+
+// RemoveIngress deletes one Ingress relay container.
+func (m *Manager) RemoveIngress(ctx context.Context, containerID string) error {
+	return m.remove(ctx, containerID)
+}
+
+// EnsureIngress keeps one relay per Ingress UID. Rule changes are copied into the running
+// relay, so its address and localhost port survive edits; only an unusable relay is recreated.
+func (m *Manager) EnsureIngress(ctx context.Context, cluster string, ing *networkingv1.Ingress, routes Routes, controlPlaneIP string) (IngressStatus, error) {
+	if cluster == "" || m.network == "" || m.image == "" || ing == nil || ing.UID == "" {
+		return IngressStatus{}, fmt.Errorf("ingress relay requires cluster, network, image and Ingress UID")
+	}
+	rules, err := json.Marshal(routes)
+	if err != nil {
+		return IngressStatus{}, err
+	}
+	n, err := m.client.NetworkInspect(ctx, m.network, network.InspectOptions{})
+	if err != nil {
+		return IngressStatus{}, err
+	}
+	prefix, err := relayPrefix(n, controlPlaneIP)
+	if err != nil {
+		return IngressStatus{}, err
+	}
+	relays, err := m.relays(ctx)
+	if err != nil {
+		return IngressStatus{}, err
+	}
+	reserved := map[string]bool{}
+	previousPort := ""
+	for _, c := range relays {
+		if c.Labels[clusterLabel] != cluster || c.Labels[uidLabel] != string(ing.UID) || c.Labels[typeLabel] != IngressRelayType {
+			reserved[c.Labels[ipLabel]] = true
+			continue
+		}
+		status, port, err := m.observeIngress(ctx, c.ID)
+		if err == nil {
+			return status, m.syncRules(ctx, c.ID, rules)
+		}
+		if port != "" {
+			previousPort = port
+		}
+		if err := m.remove(ctx, c.ID); err != nil {
+			return IngressStatus{}, err
+		}
+		delete(n.Containers, c.ID)
+	}
+	ip, err := freeRelayIP(n, prefix, reserved)
+	if err != nil {
+		return IngressStatus{}, err
+	}
+	status, err := m.createIngress(ctx, cluster, ing.UID, ip.String(), previousPort, rules)
+	if err != nil && previousPort != "" {
+		// The previous localhost port may have been taken meanwhile; accept a new one.
+		status, err = m.createIngress(ctx, cluster, ing.UID, ip.String(), "", rules)
+	}
+	return status, err
+}
+
+func (m *Manager) createIngress(ctx context.Context, cluster string, uid types.UID, ip, hostPort string, rules []byte) (IngressStatus, error) {
+	nameHash := sha256.Sum256([]byte(m.network + "/" + cluster + "/" + string(uid)))
+	created, err := m.client.ContainerCreate(ctx, &container.Config{
+		Image: m.image, Entrypoint: []string{"cloud"}, Cmd: []string{"ingress-proxy", "--rules", IngressRulesPath},
+		ExposedPorts: nat.PortSet{ingressPort: struct{}{}},
+		Labels:       map[string]string{ownerLabel: "true", networkLabel: m.network, clusterLabel: cluster, uidLabel: string(uid), ipLabel: ip, typeLabel: IngressRelayType},
+	}, &container.HostConfig{
+		PortBindings:  nat.PortMap{ingressPort: {{HostIP: "127.0.0.1", HostPort: hostPort}}},
+		RestartPolicy: container.RestartPolicy{Name: container.RestartPolicyUnlessStopped},
+		Sysctls:       map[string]string{"net.ipv4.ip_unprivileged_port_start": "0"},
+	}, &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{m.network: {IPAMConfig: &network.EndpointIPAMConfig{IPv4Address: ip}}}}, nil, fmt.Sprintf("mcl-ing-%x", nameHash[:10]))
+	if err != nil {
+		return IngressStatus{}, err
+	}
+	// The proxy refuses to start without rules, so they are copied before the first start.
+	if err := m.copyRules(ctx, created.ID, rules); err != nil {
+		return IngressStatus{}, errors.Join(err, m.remove(ctx, created.ID))
+	}
+	status, _, err := m.observeIngress(ctx, created.ID)
+	if err != nil {
+		return IngressStatus{}, errors.Join(err, m.remove(ctx, created.ID))
+	}
+	return status, nil
+}
+
+// observeIngress starts a stopped relay and validates it; the returned host port is set
+// whenever the binding is readable, so a replacement can try to keep it.
+func (m *Manager) observeIngress(ctx context.Context, id string) (IngressStatus, string, error) {
+	observed, err := m.client.ContainerInspect(ctx, id)
+	if err != nil {
+		return IngressStatus{}, "", err
+	}
+	port := ""
+	if observed.NetworkSettings != nil {
+		if b := observed.NetworkSettings.Ports[ingressPort]; len(b) == 1 {
+			port = b[0].HostPort
+		}
+	}
+	if observed.Config == nil || observed.Config.Image != m.image {
+		return IngressStatus{}, port, fmt.Errorf("ingress relay runs an outdated image")
+	}
+	if observed.State == nil || !observed.State.Running {
+		if err := m.client.ContainerStart(ctx, id, container.StartOptions{}); err != nil {
+			return IngressStatus{}, port, err
+		}
+		if observed, err = m.client.ContainerInspect(ctx, id); err != nil {
+			return IngressStatus{}, port, err
+		}
+	}
+	if observed.NetworkSettings == nil || observed.NetworkSettings.Networks[m.network] == nil {
+		return IngressStatus{}, port, fmt.Errorf("ingress relay is missing its managed network")
+	}
+	ip := observed.NetworkSettings.Networks[m.network].IPAddress
+	if ip == "" || observed.Config.Labels[ipLabel] != ip {
+		return IngressStatus{}, port, fmt.Errorf("ingress relay address differs from its managed allocation")
+	}
+	b := observed.NetworkSettings.Ports[ingressPort]
+	if len(b) != 1 || b[0].HostIP != "127.0.0.1" {
+		return IngressStatus{}, port, fmt.Errorf("ingress relay has no exclusive localhost binding")
+	}
+	hostPort, err := strconv.ParseInt(b[0].HostPort, 10, 32)
+	if err != nil || hostPort < 1 || hostPort > 65535 {
+		return IngressStatus{}, port, fmt.Errorf("ingress relay has an invalid host binding")
+	}
+	return IngressStatus{IP: ip, HostPort: int32(hostPort)}, b[0].HostPort, nil
+}
+
+// syncRules copies the rules only when they differ from the file inside the relay.
+func (m *Manager) syncRules(ctx context.Context, id string, rules []byte) error {
+	if current, err := m.readRules(ctx, id); err == nil && bytes.Equal(current, rules) {
+		return nil
+	}
+	return m.copyRules(ctx, id, rules)
+}
+
+func (m *Manager) readRules(ctx context.Context, id string) ([]byte, error) {
+	rc, _, err := m.client.CopyFromContainer(ctx, id, IngressRulesPath)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rc.Close() }()
+	tr := tar.NewReader(rc)
+	if _, err := tr.Next(); err != nil {
+		return nil, err
+	}
+	return io.ReadAll(io.LimitReader(tr, 1<<20))
+}
+
+func (m *Manager) copyRules(ctx context.Context, id string, rules []byte) error {
+	var buf bytes.Buffer
+	tw := tar.NewWriter(&buf)
+	if err := tw.WriteHeader(&tar.Header{Name: path.Base(IngressRulesPath), Mode: 0o644, Size: int64(len(rules))}); err != nil {
+		return err
+	}
+	if _, err := tw.Write(rules); err != nil {
+		return err
+	}
+	if err := tw.Close(); err != nil {
+		return err
+	}
+	return m.client.CopyToContainer(ctx, id, path.Dir(IngressRulesPath), &buf, container.CopyToContainerOptions{})
+}

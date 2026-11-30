@@ -1,8 +1,13 @@
 package serviceexposure
 
 import (
+	"archive/tar"
+	"bytes"
+	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"io"
+	"path"
 	"net/http"
 	"net/http/httptest"
 	"strconv"
@@ -24,6 +29,7 @@ type dockerRecord struct {
 	id, ip           string
 	running          bool
 	observed         nat.PortMap
+	files            map[string][]byte
 }
 type dockerFixture struct {
 	mu                                sync.Mutex
@@ -34,6 +40,8 @@ type dockerFixture struct {
 	failPath                          string
 	created, deleted                  int
 	conflict, wildcard, removeFailure bool
+	copies                            int
+	takenPorts                        map[string]bool
 }
 
 func newDockerFixture(t *testing.T) (*dockerFixture, *Manager) {
@@ -105,6 +113,7 @@ func (f *dockerFixture) serve(w http.ResponseWriter, r *http.Request) {
 		record.id = fmt.Sprintf("proxy-%d", f.created)
 		record.ip = endpoint.IPAMConfig.IPv4Address
 		record.observed = nat.PortMap{}
+		record.files = map[string][]byte{}
 		f.objects[record.id] = &record
 		w.WriteHeader(http.StatusCreated)
 		_ = json.NewEncoder(w).Encode(container.CreateResponse{ID: record.id})
@@ -114,6 +123,10 @@ func (f *dockerFixture) serve(w http.ResponseWriter, r *http.Request) {
 		v, ok := f.objects[id]
 		if !ok {
 			fail(404, "no such container")
+			return
+		}
+		if action == "archive" {
+			f.archive(w, r, v, fail)
 			return
 		}
 		switch {
@@ -135,6 +148,11 @@ func (f *dockerFixture) serve(w http.ResponseWriter, r *http.Request) {
 			v.observed = nat.PortMap{}
 			for port, bindings := range v.HostConfig.PortBindings {
 				for _, b := range bindings {
+					if f.takenPorts[b.HostPort] {
+						v.running = false
+						fail(500, "Bind for 127.0.0.1:"+b.HostPort+" failed: port is already allocated")
+						return
+					}
 					if b.HostPort == "" {
 						if len(previous[port]) == 1 {
 							b.HostPort = previous[port][0].HostPort
@@ -159,5 +177,45 @@ func (f *dockerFixture) serve(w http.ResponseWriter, r *http.Request) {
 		}
 	default:
 		fail(500, "unexpected Docker request: "+r.Method+" "+path)
+	}
+}
+
+// archive emulates CopyToContainer (PUT) and CopyFromContainer (GET) for single files.
+func (f *dockerFixture) archive(w http.ResponseWriter, r *http.Request, v *dockerRecord, fail func(int, string)) {
+	target := r.URL.Query().Get("path")
+	switch r.Method {
+	case http.MethodPut:
+		tr := tar.NewReader(r.Body)
+		for {
+			h, err := tr.Next()
+			if err == io.EOF {
+				break
+			}
+			if err != nil {
+				fail(400, err.Error())
+				return
+			}
+			data, _ := io.ReadAll(tr)
+			v.files[path.Join(target, h.Name)] = data
+		}
+		f.copies++
+		w.WriteHeader(http.StatusOK)
+	case http.MethodGet:
+		data, ok := v.files[target]
+		if !ok {
+			fail(404, "Could not find the file "+target+" in container")
+			return
+		}
+		stat, _ := json.Marshal(container.PathStat{Name: path.Base(target), Size: int64(len(data)), Mode: 0o644})
+		w.Header().Set("X-Docker-Container-Path-Stat", base64.StdEncoding.EncodeToString(stat))
+		w.Header().Set("Content-Type", "application/x-tar")
+		var buf bytes.Buffer
+		tw := tar.NewWriter(&buf)
+		_ = tw.WriteHeader(&tar.Header{Name: path.Base(target), Mode: 0o644, Size: int64(len(data))})
+		_, _ = tw.Write(data)
+		_ = tw.Close()
+		_, _ = w.Write(buf.Bytes())
+	default:
+		fail(500, "unexpected archive request: "+r.Method)
 	}
 }
