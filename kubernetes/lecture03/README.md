@@ -57,6 +57,7 @@ Check the context, namespace (`default` or empty), capacity and exercise object 
 | KEDA Cron scaler | `keda/` | Replicas follow a UTC window, 0 → 2 → 0, with an HPA created by KEDA |
 | CRD | `crontab-crd.yml`, `crontab-example.yml` | Register a type, then create, read and delete an object |
 | MySQL Operator | `mysql-operator-26.10.0-2.3.1/`, `mycluster.yml` | Three ONLINE members and a SQL connection through Router |
+| Ingress | `example-ingress.yaml`, `apple-pod-svc.yaml`, `banana-pod-svc.yaml` | Host and path routes through the cloud load balancer created for each Ingress |
 
 VPA follows HPA. Cluster Autoscaler and KEDA precede the Kubernetes extension exercises. The hidden PostgreSQL slides are outside this lesson. References use slide titles so they still work when instructors insert slides.
 
@@ -87,6 +88,24 @@ The password `cloud` is the public example from the slides, for the isolated lab
 Check the actual domain in CoreDNS. This operator tag detects it automatically. The recorded run used `cluster.local`, but provider versions can differ. Wait for ONLINE with three members, then verify connectivity and membership with `verify-mysql.sql`.
 
 Sources include [installation](https://dev.mysql.com/doc/mysql-operator/en/mysql-operator-installation-kubectl.html), [InnoDB Cluster](https://dev.mysql.com/doc/mysql-operator/en/mysql-operator-innodbcluster-simple-kubectl.html) and [DNS detection in this tag](https://github.com/mysql/mysql-operator/blob/26.10.0-2.3.1/mysqloperator/controller/kubeutils.py).
+
+## Ingress (Lab session 10)
+
+The *Lab session 10* deck (`CC-Esercitazione Inf11`) uses Ingress. Students install no controller. The cloud gives every cluster a default IngressClass `cloud` and creates one HTTP load balancer per Ingress, outside the cluster, as an AWS Application Load Balancer does on EKS. Run the exercises from this directory, in any cluster created by the cloud.
+
+| Deck (minikube) | minikube-cloud-lab |
+| --- | --- |
+| `minikube addons enable ingress` | Nothing: the `cloud` class already exists (`kubectl get ingressclass`) |
+| `minikube service web --url` | `lab services`, LOCAL_ENDPOINT of `web` |
+| `minikube ip` | ADDRESS of `kubectl get ingress` on the lab network, or the Ingress row of `lab services` (`127.0.0.1:PORT`) from your computer |
+| `/etc/hosts`: `<minikube ip> hello-world.info` | `127.0.0.1 hello-world.info`, then `curl http://hello-world.info:PORT/` |
+| `curl --resolve "hello-world.info:80:$(minikube ip)"` | `curl --resolve hello-world.info:PORT:127.0.0.1 http://hello-world.info:PORT/` |
+
+Exercise 1 applies `example-ingress.yaml` (host `hello-world.info`, path `/` to `web:8080`) after `kubectl expose deployment web --type=NodePort --port=8080`. Backends must be **NodePort** Services, because the load balancer reaches them through the nodes. `apple-pod-svc.yaml` and `banana-pod-svc.yaml` for exercise 4 already are. A ClusterIP backend answers 503, and `lab services` shows the reason.
+
+Exercise 2 adds a `/v2` path to `web2`. Exercise 3 uses one host per application. Editing the Ingress keeps its address and port; a new Ingress, such as `fruit-ingress` in exercise 4, gets its own load balancer and port. The `nginx.ingress.kubernetes.io/rewrite-target` annotation in the deck is ignored, and paths reach the backend unchanged; hello-app and http-echo answer on every path. For exercise 5 on a remote VM, forward a local port to the load balancer on the VM, for example `ssh -L 8080:127.0.0.1:PORT -p 57069 studente@<vm-ip>`, and open `http://fruit.info:8080/apple`.
+
+`cloud load-balancers list` shows the load balancers from the cloud's side; `cloud operations list` shows their creation and deletion. HTTPS is not supported, and a cluster has at most 5 load balancers. Delete the exercise Ingresses, Deployments and Services afterwards; deleting an Ingress removes its load balancer. CI runs exercises 1–4 in `tests/lecture03-ingress.sh`.
 
 ## Cleanup and results
 

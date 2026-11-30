@@ -30,6 +30,7 @@ Start with the [course environment](../../README.md#prepare-the-environment). Ea
 ## Networking
 
 - [Expose Nginx through Kubernetes Services](networking/service-exposure.md) — reach one Nginx Deployment through a NodePort and two LoadBalancer Services that share port 80.
+- [Ingress on cloud load balancers](../../kubernetes/lecture03/README.md#ingress-lab-session-10) — route two applications by host and path through the HTTP load balancer the cloud creates for each Ingress.
 - [Cross-worker networking and service discovery](../../kubernetes/lecture02/commands.txt) — assign exercises 6 and 7 after adding the two workers. Trace traffic between Redis Pods and between a client and Nginx.
 
 ## Persistent storage

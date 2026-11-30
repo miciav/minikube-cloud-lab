@@ -19,6 +19,8 @@ on:
       - 'tools/instance-autoscaler/**'
       - 'tests/instance-*.sh'
       - 'tests/registry*.sh'
+      - 'tests/lecture03-ingress.sh'
+      - 'kubernetes/lecture03/**'
       - 'tests/service-exposure.sh'
       - '.github/workflows/student-path.yml'
 permissions:
@@ -161,6 +163,7 @@ jobs:
           lab uninstall instance-autoscaling
           # Recreates the cloud on the way.
           bash tests/registry.sh
+          bash tests/lecture03-ingress.sh
           TEST_CLOUD_CONTAINER=$(docker compose ps -q cloud)
           bash tests/storage-capacity.sh
           bash tests/storage.sh prepare

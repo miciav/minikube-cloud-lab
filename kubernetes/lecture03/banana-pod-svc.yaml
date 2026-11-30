@@ -1,0 +1,34 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: banana
+  labels:
+    app: banana
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: banana
+  template:
+    metadata:
+      labels:
+        app: banana
+    spec:
+      containers:
+        - name: banana
+          image: hashicorp/http-echo:1.0.0
+          args: ["-text=banana"]
+          ports:
+            - containerPort: 5678
+---
+# The cloud load balancer reaches backends through NodePorts.
+apiVersion: v1
+kind: Service
+metadata:
+  name: banana-service
+spec:
+  type: NodePort
+  selector:
+    app: banana
+  ports:
+    - port: 5678

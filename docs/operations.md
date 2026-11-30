@@ -202,6 +202,14 @@ Registry data lives in the `minikube-cloud-lab-registries` volume (`minikube-clo
 
 Docker-runtime nodes trust the whole lab subnet for HTTP pulls, but only in clusters created after this feature, including nodes added to them later: delete and recreate older clusters, whose pulls otherwise fail with `http: server gave HTTP response to HTTPS client`. Clusters on rootless Podman run containerd, which the cloud configures with one entry per registry on every node, existing nodes included, so older clusters need no recreation there; that path is not verified in CI. Instances are not nodes: students add the subnet to `insecure-registries` in the instance's `/etc/docker/daemon.json`, as the [registry tutorial](tutorials/compute/container-registry.md) shows.
 
+## Ingress load balancers
+
+Every managed cluster has a default IngressClass `cloud`, which the cloud recreates if it is deleted. An Ingress with class `cloud`, or with no class, gets its own HTTP load balancer: a small relay container on the lab network, outside the cluster, like an AWS Application Load Balancer. Its address appears in ADDRESS of `kubectl get ingress`, and `lab services` shows its `127.0.0.1:PORT`. Editing the Ingress updates the routing within a few seconds without changing the address or the port; deleting it removes the load balancer. Ingresses of another class are ignored.
+
+The load balancer routes by host (exact, then `*.domain` wildcard, then rules without a host) and by path (`Exact`, then the longest `Prefix`; `ImplementationSpecific` behaves as `Prefix`), falls back to `defaultBackend`, and otherwise answers 404. It reaches backends through NodePorts on the Ready nodes, so a backend Service must be `NodePort` or `LoadBalancer`: a ClusterIP backend answers 503 and the Ingress shows the reason in `minikube-cloud-lab.io/exposure-error`, while its other paths keep working. HTTPS (`spec.tls`) and controller annotations such as `nginx.ingress.kubernetes.io/rewrite-target` are not supported; paths reach the backend unchanged. A cluster has at most 5 load balancers; the oldest Ingresses get them first.
+
+`cloud load-balancers list` shows the load balancers that exist. The cloud records `CREATE_LOAD_BALANCER` and `DELETE_LOAD_BALANCER` operations with requester `cloud`; repairing or upgrading a relay records nothing. Load balancers keep running across cloud restarts and are removed with their cluster. They are not billed yet.
+
 ## Cloud storage
 
 The cloud automatically installs storage classes for dynamically provisioned NFS volumes. `cloud-standard` deletes released volumes; `cloud-retain` preserves them for recovery. Deleting a cluster conservatively retains its remaining volumes, which can be removed explicitly. `cloud volumes list` displays their state. See the [storage tutorial](tutorials/storage/persistent-volumes.md) for creation and recovery across clusters.
