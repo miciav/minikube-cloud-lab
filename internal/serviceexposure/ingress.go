@@ -14,7 +14,7 @@ import (
 // The cloud's default IngressClass and its per-cluster load balancer cap.
 const (
 	IngressClassName        = "cloud"
-	IngressControllerName   = "minikube-cloud-lab.io/load-balancer"
+	IngressControllerName   = "cloudlab.unimib.it/load-balancer"
 	MaxIngressLoadBalancers = 5
 	legacyClassAnnotation   = "kubernetes.io/ingress.class"
 )

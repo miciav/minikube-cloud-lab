@@ -78,6 +78,10 @@ jobs:
               jq -e 'map(rtrimstr("/")) | index("https://mirror.gcr.io") != null'
           }
           check_node_mirror demo
+          no_minikube_labels() {
+            kubectl get nodes -o json | jq -e 'all(.items[]; .metadata.labels | keys | all(startswith("minikube.k8s.io/") | not))'
+          }
+          no_minikube_labels
           lab_subnet="$(docker network inspect minikube-cloud-lab --format '{{(index .IPAM.Config 0).Subnet}}')"
           docker exec demo docker info --format '{{json .RegistryConfig.InsecureRegistryCIDRs}}' |
             jq -e --arg subnet "$lab_subnet" 'index($subnet) != null'
@@ -137,6 +141,7 @@ jobs:
           wait_nodes 2
           worker=$(kubectl get nodes -o json | jq -r '.items[] | select(.metadata.name != "demo") | .metadata.name' | head -n 1)
           check_node_mirror "$worker"
+          no_minikube_labels
           kubectl rollout status deployment/lab-load --timeout=5m
           cloud machines list
           cloud operations list
@@ -165,6 +170,7 @@ jobs:
           bash tests/registry.sh
           bash tests/lecture03-ingress.sh
           TEST_CLOUD_CONTAINER=$(docker compose ps -q cloud)
+          test "$(kubectl get storageclass cloud-standard -o jsonpath='{.provisioner}')" = cloudlab.unimib.it/nfs
           bash tests/storage-capacity.sh
           bash tests/storage.sh prepare
           cloud clusters delete demo

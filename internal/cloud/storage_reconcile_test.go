@@ -97,7 +97,7 @@ func TestStorageReconcilerInstallsCloudStorageClasses(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if sc.Provisioner != "cloud.minikube.local/nfs" {
+		if sc.Provisioner != "cloudlab.unimib.it/nfs" {
 			t.Fatalf("unexpected provisioner: %s", sc.Provisioner)
 		}
 	}

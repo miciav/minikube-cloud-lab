@@ -16,7 +16,7 @@ import uuid
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-LABEL = "minikube-cloud-lab.io/verification"
+LABEL = "cloudlab.unimib.it/verification"
 
 
 class Skip(Exception):
@@ -566,7 +566,7 @@ class Verification:
             def published(name=name):
                 service = self.obj("service", name, "-n", self.name)
                 endpoints = json.loads(
-                    service["metadata"].get("annotations", {}).get("minikube-cloud-lab.io/host-endpoints", "[]")
+                    service["metadata"].get("annotations", {}).get("cloudlab.unimib.it/host-endpoints", "[]")
                 )
                 return bool(endpoints) and all(self.http(e["hostPort"]) for e in endpoints)
 

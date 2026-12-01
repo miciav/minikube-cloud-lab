@@ -29,14 +29,14 @@ old_relay_gone() {
     local ids
     ids=$(docker ps -aq --filter "label=minikube-cloud-lab.service-uid=$old_uid" --filter "label=minikube-cloud-lab.network=$TEST_NETWORK") && [[ -z $ids ]]
 }
-lb_two_rebound() { kubectl -n "$namespace" get service mcl-test-lb-two -o json | jq -e '.metadata.annotations["minikube-cloud-lab.io/host-endpoints"] | fromjson | .[0].hostPort == 30081' > /dev/null; }
-conflict_reported() { kubectl -n "$namespace" get service mcl-test-conflict -o json | jq -e '.metadata.annotations | .["minikube-cloud-lab.io/exposure-error"] != null and .["minikube-cloud-lab.io/host-endpoints"] == null' > /dev/null; }
+lb_two_rebound() { kubectl -n "$namespace" get service mcl-test-lb-two -o json | jq -e '.metadata.annotations["cloudlab.unimib.it/host-endpoints"] | fromjson | .[0].hostPort == 30081' > /dev/null; }
+conflict_reported() { kubectl -n "$namespace" get service mcl-test-conflict -o json | jq -e '.metadata.annotations | .["cloudlab.unimib.it/exposure-error"] != null and .["cloudlab.unimib.it/host-endpoints"] == null' > /dev/null; }
 baseline_restored() { relay_ids | sort > "$TEST_ARTIFACT_DIR/current.ids" && cmp -s "$TEST_ARTIFACT_DIR/baseline.ids" "$TEST_ARTIFACT_DIR/current.ids"; }
 wait_endpoint() {
     local name=$1
     for _ in {1..90}; do
         if kubectl -n "$namespace" get service "$name" -o json | jq -e \
-            '. as $s | .metadata.annotations["minikube-cloud-lab.io/host-endpoints"] | fromjson | length > 0 and all(.[]; . as $p | any($s.spec.ports[]; .nodePort == $p.nodePort and .port == $p.servicePort) and ($s.spec.type != "NodePort" or .hostPort == .nodePort))' > /dev/null 2>&1; then return 0; fi
+            '. as $s | .metadata.annotations["cloudlab.unimib.it/host-endpoints"] | fromjson | length > 0 and all(.[]; . as $p | any($s.spec.ports[]; .nodePort == $p.nodePort and .port == $p.servicePort) and ($s.spec.type != "NodePort" or .hostPort == .nodePort))' > /dev/null 2>&1; then return 0; fi
         sleep 2
     done
     kubectl -n "$namespace" get service "$name" -o yaml
@@ -45,7 +45,7 @@ wait_endpoint() {
 check_http() {
     local name=$1 port ip
     wait_endpoint "$name"
-    port=$(kubectl -n "$namespace" get service "$name" -o json | jq -r '.metadata.annotations["minikube-cloud-lab.io/host-endpoints"] | fromjson | .[0].hostPort')
+    port=$(kubectl -n "$namespace" get service "$name" -o json | jq -r '.metadata.annotations["cloudlab.unimib.it/host-endpoints"] | fromjson | .[0].hostPort')
     curl --retry 10 --retry-connrefused --retry-delay 1 --max-time 15 -fsS "http://127.0.0.1:$port" | grep -F 'Welcome to nginx' > /dev/null
     if [[ "$name" == mcl-test-lb-* ]]; then
         ip=$(kubectl -n "$namespace" get service "$name" -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
@@ -127,7 +127,7 @@ PY
         kubectl -n "$namespace" expose deployment web --name=mcl-test-conflict --type=NodePort --port=80 --target-port=80
         kubectl -n "$namespace" patch service mcl-test-conflict --type=json -p='[{"op":"replace","path":"/spec/ports/0/nodePort","value":30090}]'
         wait_for "occupied NodePort reported as exposure error" conflict_reported
-        kubectl -n "$namespace" get service mcl-test-conflict -o json | jq -e '.metadata.annotations["minikube-cloud-lab.io/exposure-error"] | test("port|bind";"i")'
+        kubectl -n "$namespace" get service mcl-test-conflict -o json | jq -e '.metadata.annotations["cloudlab.unimib.it/exposure-error"] | test("port|bind";"i")'
         docker rm -f "$blocker" > /dev/null
         trap - EXIT
         check_http mcl-test-conflict

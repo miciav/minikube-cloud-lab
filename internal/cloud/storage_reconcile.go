@@ -45,7 +45,7 @@ func (s *Service) ReconcileStorage(ctx context.Context, client kubernetes.Interf
 }
 
 const (
-	nfsProvisioner    = "cloud.minikube.local/nfs"
+	nfsProvisioner    = "cloudlab.unimib.it/nfs"
 	staticProvisioner = "kubernetes.io/no-provisioner"
 )
 
@@ -308,7 +308,7 @@ func (s *Service) RunStorage(ctx context.Context, server string) error {
 
 func storageCapacityEvent(ctx context.Context, client kubernetes.Interface, claim *corev1.PersistentVolumeClaim) error {
 	now := metav1.Now()
-	event := &corev1.Event{ObjectMeta: metav1.ObjectMeta{Name: "storagecapacity-" + string(claim.UID), Namespace: claim.Namespace}, InvolvedObject: corev1.ObjectReference{Kind: "PersistentVolumeClaim", Namespace: claim.Namespace, Name: claim.Name, UID: claim.UID, APIVersion: "v1"}, Type: corev1.EventTypeWarning, Reason: "StorageCapacityExceeded", Message: "The cloud storage allocation budget is exhausted; delete unused cloud volumes or increase CLOUD_STORAGE_CAPACITY.", Source: corev1.EventSource{Component: "cloud.minikube.local/nfs"}, FirstTimestamp: now, LastTimestamp: now, Count: 1}
+	event := &corev1.Event{ObjectMeta: metav1.ObjectMeta{Name: "storagecapacity-" + string(claim.UID), Namespace: claim.Namespace}, InvolvedObject: corev1.ObjectReference{Kind: "PersistentVolumeClaim", Namespace: claim.Namespace, Name: claim.Name, UID: claim.UID, APIVersion: "v1"}, Type: corev1.EventTypeWarning, Reason: "StorageCapacityExceeded", Message: "The cloud storage allocation budget is exhausted; delete unused cloud volumes or increase CLOUD_STORAGE_CAPACITY.", Source: corev1.EventSource{Component: "cloudlab.unimib.it/nfs"}, FirstTimestamp: now, LastTimestamp: now, Count: 1}
 	_, err := client.CoreV1().Events(claim.Namespace).Create(ctx, event, metav1.CreateOptions{})
 	if apierrors.IsAlreadyExists(err) {
 		return nil

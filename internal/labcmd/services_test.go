@@ -18,7 +18,7 @@ import (
 )
 
 func TestServicesReadsEndpointsAndRespectsConnection(t *testing.T) {
-	const endpoint = "minikube-cloud-lab.io/host-endpoints"
+	const endpoint = "cloudlab.unimib.it/host-endpoints"
 	objects := []runtime.Object{}
 	for _, entry := range []struct{ name, ip string }{{"node-a", "172.30.0.2"}, {"node-b", "172.30.0.3"}, {"node-c", "fd00::4"}, {"starting", ""}} {
 		addresses := []any{map[string]any{"type": "ExternalIP", "address": "203.0.113.1"}}
@@ -47,7 +47,7 @@ func TestServicesReadsEndpointsAndRespectsConnection(t *testing.T) {
 		case "invalid-port":
 			ports = []any{map[string]any{"nodePort": int64(70000)}, map[string]any{"nodePort": int64(-1)}}
 		}
-		objects = append(objects, &unstructured.Unstructured{Object: map[string]any{"apiVersion": "v1", "kind": "Service", "metadata": map[string]any{"name": entry.name, "namespace": "lesson", "annotations": map[string]any{endpoint: entry.ports, "minikube-cloud-lab.io/exposure-error": entry.problem}}, "spec": map[string]any{"type": entry.kind, "ports": ports}}})
+		objects = append(objects, &unstructured.Unstructured{Object: map[string]any{"apiVersion": "v1", "kind": "Service", "metadata": map[string]any{"name": entry.name, "namespace": "lesson", "annotations": map[string]any{endpoint: entry.ports, "cloudlab.unimib.it/exposure-error": entry.problem}}, "spec": map[string]any{"type": entry.kind, "ports": ports}}})
 	}
 	gvr := schema.GroupVersionResource{Version: "v1", Resource: "services"}
 	client := dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), map[schema.GroupVersionResource]string{gvr: "ServiceList", {Version: "v1", Resource: "nodes"}: "NodeList", ingressGVR: "IngressList"}, objects...)
@@ -143,7 +143,7 @@ func ingressFixture() *dynamicfake.FakeDynamicClient {
 		&unstructured.Unstructured{Object: map[string]any{"apiVersion": "v1", "kind": "Service", "metadata": map[string]any{"name": "web", "namespace": "default"}, "spec": map[string]any{"type": "NodePort"}}},
 		&unstructured.Unstructured{Object: map[string]any{"apiVersion": "networking.k8s.io/v1", "kind": "Ingress", "metadata": map[string]any{
 			"name": "example-ingress", "namespace": "default",
-			"annotations": map[string]any{"minikube-cloud-lab.io/host-endpoints": `[{"name":"http","servicePort":80,"nodePort":0,"hostPort":40080}]`, "minikube-cloud-lab.io/exposure-error": "backend default/api:8080: Service not found"},
+			"annotations": map[string]any{"cloudlab.unimib.it/host-endpoints": `[{"name":"http","servicePort":80,"nodePort":0,"hostPort":40080}]`, "cloudlab.unimib.it/exposure-error": "backend default/api:8080: Service not found"},
 		}}},
 	}
 	return dynamicfake.NewSimpleDynamicClientWithCustomListKinds(runtime.NewScheme(), kinds, objects...)
