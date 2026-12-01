@@ -93,10 +93,14 @@ jobs:
           version=$(cat VERSION)
           [[ $version =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] || { echo "::error file=VERSION::VERSION must look like 2026.12.01 or 2026.12.01.2"; exit 1; }
           git fetch --no-tags --depth=1 origin "$BASE_REF"
-          if [[ "$(git show FETCH_HEAD:VERSION 2>/dev/null)" != "$version" ]] &&
-              DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect "ghcr.io/miciav/minikube-cloud-lab/portal:v$version" >/dev/null 2>&1; then
-            echo "::error file=VERSION::v$version is already published; choose a new version"
-            exit 1
+          if [[ "$(git show FETCH_HEAD:VERSION 2>/dev/null)" != "$version" ]]; then
+            status=0
+            bash scripts/image-published.sh "ghcr.io/miciav/minikube-cloud-lab/portal:v$version" || status=$?
+            case $status in
+              0) echo "::error file=VERSION::v$version is already published; choose a new version"; exit 1 ;;
+              1) ;;
+              *) exit 1 ;;
+            esac
           fi
       - run: make images storage-integration portal-smoke
       - name: Image and Compose smoke tests
@@ -172,12 +176,13 @@ jobs:
         run: |
           version=$(cat VERSION)
           [[ $version =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] || { echo "::error file=VERSION::VERSION must look like 2026.12.01"; exit 1; }
-          if DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect "ghcr.io/miciav/minikube-cloud-lab/portal:v$version" >/dev/null 2>&1; then
-            echo "v$version is already published; only latest and sha tags change"
-            echo "tag=" >> "$GITHUB_OUTPUT"
-          else
-            echo "tag=v$version" >> "$GITHUB_OUTPUT"
-          fi
+          status=0
+          bash scripts/image-published.sh "ghcr.io/miciav/minikube-cloud-lab/portal:v$version" || status=$?
+          case $status in
+            0) echo "v$version is already published; only latest and sha tags change"; echo "tag=" >> "$GITHUB_OUTPUT" ;;
+            1) echo "tag=v$version" >> "$GITHUB_OUTPUT" ;;
+            *) exit 1 ;; # never overwrite a release because the registry did not answer
+          esac
       # Publish the default instance image before the cloud that selects it, and stop if
       # students could not pull it anonymously (a new GHCR package can start private).
       - name: Publish Ubuntu instance image
