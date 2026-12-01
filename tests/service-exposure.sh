@@ -29,6 +29,21 @@ old_relay_gone() {
     local ids
     ids=$(docker ps -aq --filter "label=minikube-cloud-lab.service-uid=$old_uid" --filter "label=minikube-cloud-lab.network=$TEST_NETWORK") && [[ -z $ids ]]
 }
+# pin_node_port SERVICE PORT: a NodePort freed by a just-deleted Service can stay allocated for a few
+# seconds, so retry only that error, for up to a minute.
+pin_node_port() {
+    local out
+    for _ in {1..30}; do
+        if out=$(kubectl -n "$namespace" patch service "$1" --type=json -p="[{\"op\":\"replace\",\"path\":\"/spec/ports/0/nodePort\",\"value\":$2}]" 2>&1); then
+            echo "$out"
+            return 0
+        fi
+        [[ $out == *"already allocated"* ]] || break
+        sleep 2
+    done
+    echo "$out" >&2
+    return 1
+}
 lb_two_rebound() { kubectl -n "$namespace" get service mcl-test-lb-two -o json | jq -e '.metadata.annotations["cloudlab.unimib.it/host-endpoints"] | fromjson | .[0].hostPort == 30081' > /dev/null; }
 conflict_reported() { kubectl -n "$namespace" get service mcl-test-conflict -o json | jq -e '.metadata.annotations | .["cloudlab.unimib.it/exposure-error"] != null and .["cloudlab.unimib.it/host-endpoints"] == null' > /dev/null; }
 baseline_restored() { relay_ids | sort > "$TEST_ARTIFACT_DIR/current.ids" && cmp -s "$TEST_ARTIFACT_DIR/baseline.ids" "$TEST_ARTIFACT_DIR/current.ids"; }
@@ -77,7 +92,7 @@ YAML
             if [[ "$name" == mcl-test-node ]]; then kind=NodePort; fi
             kubectl -n "$namespace" expose deployment web --name="$name" --type="$kind" --port=80 --target-port=80
         done
-        kubectl -n "$namespace" patch service mcl-test-node --type=json -p='[{"op":"replace","path":"/spec/ports/0/nodePort","value":30080}]'
+        pin_node_port mcl-test-node 30080
         for name in "${services[@]}"; do check_http "$name"; done
         ids=$(relay_ids)
         docker inspect $ids > "$TEST_ARTIFACT_DIR/relays.json"
@@ -115,7 +130,7 @@ PY
         kubectl -n "$namespace" delete service mcl-test-node
         wait_for "relay of deleted NodePort Service removed" old_relay_gone
         kubectl -n "$namespace" expose deployment web --name=mcl-test-node --type=NodePort --port=80 --target-port=80
-        kubectl -n "$namespace" patch service mcl-test-node --type=json -p='[{"op":"replace","path":"/spec/ports/0/nodePort","value":30080}]'
+        pin_node_port mcl-test-node 30080
         check_http mcl-test-node
         test "$(kubectl -n "$namespace" get service mcl-test-node -o jsonpath='{.metadata.uid}')" != "$old_uid"
         kubectl -n "$namespace" patch service mcl-test-lb-two --type=merge -p='{"spec":{"type":"NodePort","ports":[{"name":"http","port":8081,"targetPort":80,"nodePort":30081,"protocol":"TCP"}]}}'
