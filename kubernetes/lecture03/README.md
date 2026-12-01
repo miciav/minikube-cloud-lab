@@ -14,7 +14,7 @@ Run these commands from the repository root in each terminal.
 
 ```sh
 source scripts/configure.sh
-docker compose up -d
+lab up
 cloud clusters list
 cloud machine-types list
 ```

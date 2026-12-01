@@ -58,4 +58,4 @@ cloud clusters delete demo
 cloud billing
 ```
 
-Deleted resources read `ended` and stop accruing, but their cost stays in the total. To restart the count run `labcompose down -v`, which removes the billing volume (and all other lab data).
+Deleted resources read `ended` and stop accruing, but their cost stays in the total. To restart the count, delete your clusters and instances, then run `lab down`, which removes the billing volume (and all other lab data).

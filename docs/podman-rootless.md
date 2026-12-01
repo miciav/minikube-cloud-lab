@@ -52,7 +52,7 @@ The CI builds and publishes the cloud and tools images to GHCR for amd64 and arm
 ```sh
 source scripts/configure.sh
 labcompose --profile tools pull
-labcompose up -d cloud
+lab up
 cloud clusters create demo --min-nodes 1 --max-nodes 2
 cloud clusters get-credentials demo
 lab install autoscaler
@@ -63,7 +63,7 @@ The helper supports Bash and zsh, detects rootless Podman and defines `labcompos
 
 `CLOUD_STORAGE_CAPACITY` defaults to `20Gi`. A claim requesting `100Gi` with StorageClass `cloud-standard` remains Pending and produces `StorageCapacityExceeded`. Valid claims use shared directory-backed PVs. Retain keeps both data and the capacity reservation; Delete returns the budget after deleting the volume. Test persistence by recreating a pod on its original node. A directory volume's advertised capacity is an allocation request, not a limit on bytes written.
 
-Delete the cluster with `cloud clusters delete demo` before `labcompose down`. Named volumes survive `down`. Adding `-v` destroys the state and stored data.
+Delete the cluster with `cloud clusters delete demo` before `labcompose down`. Named volumes survive `down`. Adding `-v` destroys the state and stored data; `lab down` does the same, but refuses while clusters or instances still exist.
 
 Implementation verification is tracked separately from configuration: passing unit tests is not evidence that a particular VM's rootless networking and cgroup delegation work. Run the full lifecycle and check `/sys/fs/cgroup/cpu.max` and `memory.max` inside each node before distributing a VM image.
 
@@ -109,7 +109,7 @@ Upgrading the operating system is not required just to install Compose. The conf
 systemctl --user enable --now podman.socket
 source scripts/configure.sh
 labcompose --profile tools pull
-labcompose up -d cloud
+lab up
 ```
 
 Source `scripts/configure.sh` in each terminal; it adds `~/.local/bin` to PATH automatically without duplicating an existing entry. Podman Compose 1.x documents support for Podman 3.4 and later; the helper accepts both old and new cgroup info field names. This does not certify the complete lab on Podman 3.4.4: the full runtime test above used 6.1.4. Missing kernel modules, subordinate UID/GID mappings or cgroup delegation must still be prepared by the VM administrator. If pip is unavailable or user installation is blocked by the Python environment, setup stops with an error; ask for Python/pip or a Compose provider to be included in the VM image. Existing working providers are not reinstalled.
