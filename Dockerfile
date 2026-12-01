@@ -60,7 +60,7 @@ FROM ghcr.io/opentofu/opentofu:1.13.11-minimal@sha256:e7cb7de7e0da44750e7023987c
 FROM python:3.15-slim-bookworm AS lab
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends nano openssh-client libnss-wrapper && \
-    rm -rf /var/lib/apt/lists/* && pip install --no-cache-dir ansible-core==2.21.6 && \
+    rm -rf /var/lib/apt/lists/* && pip install --no-cache-dir ansible-core==2.22.1 && \
     pip uninstall -y pip && \
     ln -s /usr/lib/*/libnss_wrapper.so /opt/libnss_wrapper.so
 ENV KUBE_EDITOR=nano KUBECONFIG=/kube/config HOME=/tmp USER=student TF_CLI_CONFIG_FILE=/etc/course-tofurc
