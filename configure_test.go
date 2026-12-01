@@ -855,3 +855,11 @@ func TestLabUpDownRejectExtraArguments(t *testing.T) {
 		}
 	}
 }
+
+func TestConfigurationTellsHowToStartAndStopTheLab(t *testing.T) {
+	f := newConfigurationFixture(t)
+	out, err := f.run(t, `source "$CONFIG_TEST_SCRIPT"`)
+	if err != nil || !strings.Contains(string(out), "lab up") || !strings.Contains(string(out), "lab down") {
+		t.Fatalf("configure must point to lab up and lab down: %s (%v)", out, err)
+	}
+}

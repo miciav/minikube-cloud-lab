@@ -308,6 +308,7 @@ _cloud_lab_configure() {
     else
         printf 'Ready. Start: lab up\n'
     fi
+    printf 'At the end, delete your clusters and instances, then erase the lab with: lab down\n'
 }
 
 if _cloud_lab_configure; then
