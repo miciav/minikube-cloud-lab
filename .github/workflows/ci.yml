@@ -85,6 +85,19 @@ jobs:
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version: ${{ env.GO_VERSION }}
+      - name: VERSION is valid and new when changed
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          version=$(cat VERSION)
+          [[ $version =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] || { echo "::error file=VERSION::VERSION must look like 2026.12.01 or 2026.12.01.2"; exit 1; }
+          git fetch --no-tags --depth=1 origin "$BASE_REF"
+          if [[ "$(git show FETCH_HEAD:VERSION 2>/dev/null)" != "$version" ]] &&
+              DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect "ghcr.io/miciav/minikube-cloud-lab/portal:v$version" >/dev/null 2>&1; then
+            echo "::error file=VERSION::v$version is already published; choose a new version"
+            exit 1
+          fi
       - run: make images storage-integration portal-smoke
       - name: Image and Compose smoke tests
         run: |
@@ -152,6 +165,19 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Students pull v<VERSION>; it is published once and never overwritten. The check uses the
+      # last image this job pushes, so a run that failed halfway publishes the version again.
+      - name: Version tag to publish
+        id: version
+        run: |
+          version=$(cat VERSION)
+          [[ $version =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] || { echo "::error file=VERSION::VERSION must look like 2026.12.01"; exit 1; }
+          if DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect "ghcr.io/miciav/minikube-cloud-lab/portal:v$version" >/dev/null 2>&1; then
+            echo "v$version is already published; only latest and sha tags change"
+            echo "tag=" >> "$GITHUB_OUTPUT"
+          else
+            echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          fi
       # Publish the default instance image before the cloud that selects it, and stop if
       # students could not pull it anonymously (a new GHCR package can start private).
       - name: Publish Ubuntu instance image
@@ -164,6 +190,7 @@ jobs:
           tags: |
             ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:26.04
             ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:sha-${{ github.sha }}
+            ${{ steps.version.outputs.tag && format('ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:{0}', steps.version.outputs.tag) || '' }}
           cache-from: type=gha,scope=instance-ubuntu
           cache-to: type=gha,scope=instance-ubuntu,mode=max
       - name: Check anonymous pull of the Ubuntu instance image
@@ -182,6 +209,7 @@ jobs:
           tags: |
             ghcr.io/miciav/minikube-cloud-lab/instance-debian:12
             ghcr.io/miciav/minikube-cloud-lab/instance-debian:sha-${{ github.sha }}
+            ${{ steps.version.outputs.tag && format('ghcr.io/miciav/minikube-cloud-lab/instance-debian:{0}', steps.version.outputs.tag) || '' }}
           cache-from: type=gha,scope=instance-debian
           cache-to: type=gha,scope=instance-debian,mode=max
       - name: Check anonymous pull of the Debian instance image
@@ -200,6 +228,7 @@ jobs:
           tags: |
             ghcr.io/miciav/minikube-cloud-lab/cloud:latest
             ghcr.io/miciav/minikube-cloud-lab/cloud:sha-${{ github.sha }}
+            ${{ steps.version.outputs.tag && format('ghcr.io/miciav/minikube-cloud-lab/cloud:{0}', steps.version.outputs.tag) || '' }}
           cache-from: type=gha,scope=images
           cache-to: type=gha,scope=images,mode=max
       - name: Publish lab
@@ -212,6 +241,7 @@ jobs:
           tags: |
             ghcr.io/miciav/minikube-cloud-lab/lab:latest
             ghcr.io/miciav/minikube-cloud-lab/lab:sha-${{ github.sha }}
+            ${{ steps.version.outputs.tag && format('ghcr.io/miciav/minikube-cloud-lab/lab:{0}', steps.version.outputs.tag) || '' }}
           cache-from: type=gha,scope=images
           cache-to: type=gha,scope=images,mode=max
       - name: Publish NFS
@@ -224,6 +254,7 @@ jobs:
           tags: |
             ghcr.io/miciav/minikube-cloud-lab/nfs:latest
             ghcr.io/miciav/minikube-cloud-lab/nfs:sha-${{ github.sha }}
+            ${{ steps.version.outputs.tag && format('ghcr.io/miciav/minikube-cloud-lab/nfs:{0}', steps.version.outputs.tag) || '' }}
           cache-from: type=gha,scope=images
           cache-to: type=gha,scope=images,mode=max
       - name: Publish portal
@@ -236,5 +267,6 @@ jobs:
           tags: |
             ghcr.io/miciav/minikube-cloud-lab/portal:latest
             ghcr.io/miciav/minikube-cloud-lab/portal:sha-${{ github.sha }}
+            ${{ steps.version.outputs.tag && format('ghcr.io/miciav/minikube-cloud-lab/portal:{0}', steps.version.outputs.tag) || '' }}
           cache-from: type=gha,scope=images
           cache-to: type=gha,scope=images,mode=max
