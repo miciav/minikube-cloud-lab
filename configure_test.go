@@ -1038,3 +1038,23 @@ lab up`, "CONFIG_TEST_UP_FAILS=1")
 		t.Fatalf("failed start: %s (%v)", out, err)
 	}
 }
+
+func TestLabConsoleModulesUseVersionedImages(t *testing.T) {
+	f := newConfigurationFixture(t)
+	writeVersion(t, f, "2026.12.01")
+	log := filepath.Join(f.taskHome, "python.log")
+	stub := "#!/bin/sh\nprintf 'PORTAL_IMAGE=%s CLOUD_IMAGE=%s RUNTIME=%s ARGS=%s\\n' \"${PORTAL_IMAGE-unset}\" \"${CLOUD_IMAGE-unset}\" \"${CLOUD_RUNTIME-unset}\" \"$*\" >> \"" + log + "\"\n"
+	if err := os.WriteFile(filepath.Join(f.bin, "python3"), []byte(stub), 0o700); err != nil { // #nosec G306 -- private executable fixture.
+		t.Fatal(err)
+	}
+	if out, err := f.run(t, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
+lab install portal`); err != nil {
+		t.Fatalf("lab install portal: %s (%v)", out, err)
+	}
+	data, _ := os.ReadFile(log) // #nosec G304 -- log path under t.TempDir.
+	got := strings.TrimSpace(string(data))
+	if !strings.HasPrefix(got, "PORTAL_IMAGE=ghcr.io/miciav/minikube-cloud-lab/portal:v2026.12.01 CLOUD_IMAGE=ghcr.io/miciav/minikube-cloud-lab/cloud:v2026.12.01 RUNTIME=docker ARGS=") ||
+		!strings.HasSuffix(got, "console-module.py install portal") {
+		t.Fatalf("console module env: %q", got)
+	}
+}

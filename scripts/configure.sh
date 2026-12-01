@@ -298,7 +298,8 @@ _cloud_lab_configure() {
         esac
         case "${2:-}" in
             portal|monitoring)
-                CLOUD_RUNTIME=$CLOUD_LAB_RUNTIME python3 "$CLOUD_LAB_ROOT/scripts/console-module.py" "$@"
+                # The module runs Compose itself, so it needs the checkout's image references too.
+                _cloud_lab_with_images env CLOUD_RUNTIME="$CLOUD_LAB_RUNTIME" python3 "$CLOUD_LAB_ROOT/scripts/console-module.py" "$@"
                 return
                 ;;
             object-storage|queue|database)
