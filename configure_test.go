@@ -951,3 +951,90 @@ labcompose ps`)
 		}
 	}
 }
+
+// pruneStub lists lab images for `images` and fails `up` when CONFIG_TEST_UP_FAILS is set.
+func pruneStub(t *testing.T, f configurationFixture) {
+	t.Helper()
+	stub := `#!/bin/sh
+if [ "$1" = info ]; then case "$*" in *Host.Security.Rootless*) exit 1;; esac; echo seccomp; exit; fi
+printf '%s\000' "$@" >> "$CONFIG_TEST_DOCKER_LOG"
+if [ "$1" = rmi ]; then shift; printf '%s\n' "$@" > "$CONFIG_TEST_DOCKER_LOG.rmi"; fi
+case "$*" in
+  images*) printf '%s\n' ghcr.io/miciav/minikube-cloud-lab/cloud:latest ghcr.io/miciav/minikube-cloud-lab/cloud:v2026.12.01 \
+      ghcr.io/miciav/minikube-cloud-lab/lab:sha-abc example/cloud:dev ghcr.io/miciav/minikube-cloud-lab/nfs:v2026.12.01 \
+      'ghcr.io/miciav/minikube-cloud-lab/portal:<none>' ;;
+  *' up -d cloud') [ -z "${CONFIG_TEST_UP_FAILS:-}" ] || exit 1 ;;
+esac
+`
+	if err := os.WriteFile(filepath.Join(f.bin, "docker"), []byte(stub), 0o700); err != nil { // #nosec G306 -- private executable fixture.
+		t.Fatal(err)
+	}
+}
+
+func rmiArgs(t *testing.T, f configurationFixture) []string {
+	t.Helper()
+	data, err := os.ReadFile(f.dockerLog + ".rmi")
+	if err != nil {
+		return nil
+	}
+	return strings.Split(strings.TrimSpace(string(data)), "\n")
+}
+
+func TestLabUpPrunesOtherLabImages(t *testing.T) {
+	for _, shell := range []string{"bash", "zsh"} {
+		t.Run(shell, func(t *testing.T) {
+			f := newConfigurationFixture(t)
+			pruneStub(t, f)
+			writeVersion(t, f, "2026.12.01")
+			out, err := f.runShell(t, shell, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
+lab up`)
+			if err != nil || !strings.Contains(string(out), "Cloud ready.") {
+				t.Fatalf("lab up: %s (%v)", out, err)
+			}
+			want := []string{"ghcr.io/miciav/minikube-cloud-lab/cloud:latest", "ghcr.io/miciav/minikube-cloud-lab/lab:sha-abc"}
+			if got := rmiArgs(t, f); !reflect.DeepEqual(got, want) {
+				t.Fatalf("rmi %q want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestLabUpKeepsOverriddenImages(t *testing.T) {
+	f := newConfigurationFixture(t)
+	pruneStub(t, f)
+	writeVersion(t, f, "2026.12.01")
+	if err := os.WriteFile(filepath.Join(f.root, ".env"), []byte("CLOUD_IMAGE='ghcr.io/miciav/minikube-cloud-lab/cloud:latest'\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if out, err := f.run(t, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
+LAB_IMAGE=ghcr.io/miciav/minikube-cloud-lab/lab:sha-abc lab up`); err != nil {
+		t.Fatalf("lab up: %s (%v)", out, err)
+	}
+	// The overrides are the selected images; only the unselected cloud:v<VERSION> goes.
+	if got := rmiArgs(t, f); !reflect.DeepEqual(got, []string{"ghcr.io/miciav/minikube-cloud-lab/cloud:v2026.12.01"}) {
+		t.Fatalf("rmi %q", got)
+	}
+}
+
+func TestLabUpDoesNotPruneWithoutVersion(t *testing.T) {
+	f := newConfigurationFixture(t)
+	pruneStub(t, f)
+	if out, err := f.run(t, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
+lab up`); err != nil {
+		t.Fatalf("lab up: %s (%v)", out, err)
+	}
+	if got := rmiArgs(t, f); got != nil {
+		t.Fatalf("pruned without a VERSION: %q", got)
+	}
+}
+
+func TestLabUpHintsWhenStartFails(t *testing.T) {
+	f := newConfigurationFixture(t)
+	pruneStub(t, f)
+	writeVersion(t, f, "2026.12.01")
+	out, err := f.run(t, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
+lab up`, "CONFIG_TEST_UP_FAILS=1")
+	if err == nil || !strings.Contains(string(out), "may still be publishing") || rmiArgs(t, f) != nil {
+		t.Fatalf("failed start: %s (%v)", out, err)
+	}
+}
