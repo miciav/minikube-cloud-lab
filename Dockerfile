@@ -24,7 +24,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -mod=readonly -trimpath \
     -ldflags="-s -w -X k8s.io/client-go/pkg/version.gitVersion=v1.37.3 -X k8s.io/component-base/version.gitVersion=v1.37.3" -o /out/kubectl .
 
-FROM docker:29.9.2-cli AS docker-cli
+FROM docker:29.10.1-cli AS docker-cli
 
 FROM debian:bookworm-slim AS base
 # Take the Debian release's current security fixes rather than freezing apt package versions.
@@ -55,12 +55,12 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     CGO_ENABLED=0 GOOS=linux GOARCH=$TARGETARCH go -C tools/tofu-provider build -mod=readonly -trimpath \
     -ldflags="-s -w" -o /mirror/registry.opentofu.org/course/lab/0.1.0/linux_${TARGETARCH}/terraform-provider-lab_v0.1.0 .
 
-FROM ghcr.io/opentofu/opentofu:1.13.9-minimal@sha256:84af0049634b7a7c455ab79c485818a8ef7f775cad3b2d42ce1c98ade720b5d1 AS tofu-cli
+FROM ghcr.io/opentofu/opentofu:1.13.11-minimal@sha256:e7cb7de7e0da44750e7023987ce7a9792c32965a538d21427dce33015fdb607e AS tofu-cli
 
-FROM python:3.13-slim-bookworm AS lab
+FROM python:3.15-slim-bookworm AS lab
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends nano openssh-client libnss-wrapper && \
-    rm -rf /var/lib/apt/lists/* && pip install --no-cache-dir ansible-core==2.21.6 && \
+    rm -rf /var/lib/apt/lists/* && pip install --no-cache-dir ansible-core==2.22.1 && \
     pip uninstall -y pip && \
     ln -s /usr/lib/*/libnss_wrapper.so /opt/libnss_wrapper.so
 ENV KUBE_EDITOR=nano KUBECONFIG=/kube/config HOME=/tmp USER=student TF_CLI_CONFIG_FILE=/etc/course-tofurc
