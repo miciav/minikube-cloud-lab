@@ -117,7 +117,7 @@ For the **Podman rootless VM**:
 ```sh
 cd ~/cloud-lab
 labcompose --profile tools pull
-labcompose up -d cloud
+lab up
 labcompose ps
 cloud machine-types list
 ```

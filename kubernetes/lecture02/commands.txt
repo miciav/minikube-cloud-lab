@@ -6,7 +6,7 @@ SLIDE 1: PART 1: Containers and Kubernetes
 
 SLIDE 2: Lab setup: start with one node
 source scripts/configure.sh
-docker compose up -d
+lab up
 cloud clusters list
 cloud machine-types list
 cloud clusters create lecture02 --machine-type lab-small --min-nodes 1 --max-nodes 1

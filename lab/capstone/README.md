@@ -17,7 +17,7 @@ From the project root in a Bash or zsh terminal:
 
 ```sh
 source scripts/configure.sh
-labcompose up -d cloud
+lab up
 lab install object-storage
 lab install queue
 lab install database

@@ -12,7 +12,7 @@ Complete the previous exercise's cleanup, including the load generator. Check re
 
 ```sh
 source scripts/configure.sh
-docker compose up -d
+lab up
 cloud clusters list
 kubectl config current-context
 kubectl get deployments,statefulsets,pods,hpa,pvc -A

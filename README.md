@@ -18,7 +18,7 @@ From the checkout, start the cloud and check the machine catalog. Students can r
 ```sh
 source scripts/configure.sh
 labcompose --profile tools pull
-labcompose up -d cloud
+lab up
 cloud machine-types list
 ```
 

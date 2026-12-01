@@ -30,6 +30,8 @@ Run the commands from a checkout after `source scripts/configure.sh`. `cloud` ma
 | `cloud operations describe ID` | Displays one operation |
 | `lab install MODULE` / `lab status MODULE` / `lab uninstall MODULE` | Manage `autoscaler`, `instance-autoscaling` or `yakd`; see [scope and removal](../README.md#optional-modules) |
 | `lab load start` / `lab load stop` | Creates / deletes the workload; `start --replicas N` |
+| `lab up` | Start the cloud and wait until its API answers (`labcompose up -d cloud`) |
+| `lab down` | Stop the lab and erase all its data (`labcompose down -v`); refuses while cluster nodes or instances still exist |
 | `lab services` | Show local endpoints for exposed Kubernetes Services and Ingress load balancers |
 | `cloud groups create NAME` / `resize NAME` / `delete NAME` | Create a group, change desired capacity or remove its members; `--bootstrap` is optional with a personal image |
 | `cloud groups list` / `describe NAME` | Inspect desired and ready capacity |
