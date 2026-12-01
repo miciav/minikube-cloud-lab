@@ -11,7 +11,7 @@ Choose the runtime for the class before distributing the checkout. Each cloud ma
 | Linux with rootful Docker, or macOS with Docker Desktop | Give the default experiment at least 6 CPUs and 6 GiB of available memory. Students need Bash or zsh, Git, Compose v2 and access to the Docker socket. | Includes the web portal. The NFS backend enforces physical volume limits. [Docker host details](docs/operations.md#docker-host-and-credentials) |
 | Linux VM with rootless Podman | Prepare the user socket, cgroups v2 delegation, kernel modules and a Compose provider before handing over the VM. The Multipass script provisions a guest with 4 vCPUs and 8 GiB RAM. | Students work without sudo on the host. Storage uses shared directories and an allocation budget. Standalone data disks use a QEMU console. [Prepare the VM](docs/podman-rootless.md) |
 
-Give students a checkout and container images from the same course version. Published images follow successful CI on `main`. For an unpublished branch, build the images and select the local tags first. [Build instructions](docs/development.md#build-and-test)
+Give students a checkout and container images from the same course version: the checkout's `VERSION` selects the published images, so updating is `git pull` followed by `lab up`. For an unpublished branch, build the images and select the local tags first. [Build instructions](docs/development.md#build-and-test), [updating the lab](docs/operations.md#updating-the-lab)
 
 From the checkout, start the cloud and check the machine catalog. Students can run these commands on either prepared runtime. Source the helper again in each new terminal.
 

@@ -898,7 +898,7 @@ lab status yakd`)
 			if err != nil {
 				t.Fatalf("wrappers: %s (%v)", out, err)
 			}
-			data, _ := os.ReadFile(log)
+			data, _ := os.ReadFile(log) // #nosec G304 -- log path under t.TempDir.
 			want := "CLOUD_IMAGE=ghcr.io/miciav/minikube-cloud-lab/cloud:v2026.12.01 LAB_IMAGE=ghcr.io/miciav/minikube-cloud-lab/lab:v2026.12.01 UBUNTU_IMAGE=ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:v2026.12.01"
 			lines := strings.Split(strings.TrimSpace(string(data)), "\n")
 			if len(lines) != 2 || lines[0] != want || lines[1] != want {
@@ -923,7 +923,7 @@ LAB_IMAGE=example/lab:dev labcompose ps`)
 	if err != nil {
 		t.Fatalf("overrides: %s (%v)", out, err)
 	}
-	data, _ := os.ReadFile(log)
+	data, _ := os.ReadFile(log) // #nosec G304 -- log path under t.TempDir.
 	want := "CLOUD_IMAGE=unset LAB_IMAGE=example/lab:dev UBUNTU_IMAGE=ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:v2026.12.01"
 	if got := strings.TrimSpace(string(data)); got != want {
 		t.Fatalf("overrides: %q want %q", got, want)
@@ -942,7 +942,7 @@ labcompose ps`)
 		if err != nil {
 			t.Fatalf("version %q: %s (%v)", version, out, err)
 		}
-		data, _ := os.ReadFile(log)
+		data, _ := os.ReadFile(log) // #nosec G304 -- log path under t.TempDir.
 		if got := strings.TrimSpace(string(data)); got != "CLOUD_IMAGE=unset LAB_IMAGE=unset UBUNTU_IMAGE=unset" {
 			t.Fatalf("version %q exported %q", version, got)
 		}
@@ -973,7 +973,7 @@ esac
 
 func rmiArgs(t *testing.T, f configurationFixture) []string {
 	t.Helper()
-	data, err := os.ReadFile(f.dockerLog + ".rmi")
+	data, err := os.ReadFile(f.dockerLog + ".rmi") // #nosec G304 -- log path under t.TempDir.
 	if err != nil {
 		return nil
 	}
