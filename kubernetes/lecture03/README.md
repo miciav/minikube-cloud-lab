@@ -58,6 +58,7 @@ Check the context, namespace (`default` or empty), capacity and exercise object 
 | CRD | `crontab-crd.yml`, `crontab-example.yml` | Register a type, then create, read and delete an object |
 | MySQL Operator | `mysql-operator-26.10.0-2.3.1/`, `mycluster.yml` | Three ONLINE members and a SQL connection through Router |
 | Ingress | `example-ingress.yaml`, `apple-pod-svc.yaml`, `banana-pod-svc.yaml` | Host and path routes through the cloud load balancer created for each Ingress |
+| Container patterns, blue/green | `init-container.yaml`, `sidecar.yaml`, `ambassador.yaml`, `adapter.yaml`, `foo-*.yaml` | One checkpoint per pattern; the Service selector switches blue/green |
 
 VPA follows HPA. Cluster Autoscaler and KEDA precede the Kubernetes extension exercises. The hidden PostgreSQL slides are outside this lesson. References use slide titles so they still work when instructors insert slides.
 
@@ -106,6 +107,20 @@ Exercise 1 applies `example-ingress.yaml` (host `hello-world.info`, path `/` to 
 Exercise 2 adds a `/v2` path to `web2`. Exercise 3 uses one host per application. Editing the Ingress keeps its address and port; a new Ingress, such as `fruit-ingress` in exercise 4, gets its own load balancer and port. The `nginx.ingress.kubernetes.io/rewrite-target` annotation in the deck is ignored, and paths reach the backend unchanged; hello-app and http-echo answer on every path. For exercise 5 on a remote VM, forward a local port to the load balancer on the VM, for example `ssh -L 8080:127.0.0.1:PORT -p 57069 studente@<vm-ip>`, and open `http://fruit.info:8080/apple`.
 
 `cloud load-balancers list` shows the load balancers from the cloud's side; `cloud operations list` shows their creation and deletion. HTTPS is not supported, and a cluster has at most 5 load balancers. Delete the exercise Ingresses, Deployments and Services afterwards; deleting an Ingress removes its load balancer. CI runs exercises 1–4 in `tests/lecture03-ingress.sh`.
+
+## Container patterns and blue/green (Lab session 10)
+
+One manifest per pattern; apply it from this directory, observe the checkpoint, then delete it with the same file.
+
+| Pattern | Manifest | Checkpoint |
+| --- | --- | --- |
+| Initializer | `init-container.yaml` | `Init:0/1` for about 15 s, then `Running`; the page names the Pod and the init time |
+| Sidecar | `sidecar.yaml` | three replicas `2/2`; `kubectl logs deployment/site -c git-sync` reports `updated successfully`; the Service serves "My test page" |
+| Ambassador | `ambassador.yaml` (after `apple-pod-svc.yaml` and `banana-pod-svc.yaml`) | the `main` log prints `apple`; after pointing the ConfigMap to `banana-service` and `kubectl rollout restart deployment/ambassador-demo`, it prints `banana` |
+| Adapter | `adapter.yaml` | `kubectl port-forward deployment/web-metrics 18083:80 19113:9113`: `/status` is nginx's format, `/metrics` the Prometheus one (`nginx_up 1`) |
+| Blue/green | `foo-v1.yaml`, `foo-v2.yaml`, `foo-service.yaml` | patching the Service selector to `version: "2"` swaps all three endpoints to `nginx/1.19`; setting it back is the rollback |
+
+git-sync v4 runs as a non-root user, so it works in `/data/repo`, a sub-directory it creates, and publishes the checkout through the `/data/html` link that nginx serves. The three replicas may restart once while they initialise the shared volume together. CI runs these checkpoints in `tests/lecture03-patterns.sh`.
 
 ## Cleanup and results
 

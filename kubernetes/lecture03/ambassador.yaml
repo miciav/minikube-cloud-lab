@@ -1,0 +1,43 @@
+# Ambassador pattern: the main container always calls localhost:8080; the ambassador decides
+# where the request goes. Apply apple-pod-svc.yaml and banana-pod-svc.yaml first.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ambassador-config
+data:
+  default.conf: |
+    server {
+      listen 8080;
+      location / {
+        proxy_pass http://apple-service:5678;
+      }
+    }
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ambassador-demo
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ambassador-demo
+  template:
+    metadata:
+      labels:
+        app: ambassador-demo
+    spec:
+      containers:
+        - name: main
+          image: busybox:1.37.0
+          # The trap ends the loop at once on SIGTERM, so a restart does not wait 30 s.
+          command: ["sh", "-c", "trap 'exit 0' TERM; while true; do wget -qO- http://localhost:8080/ || echo 'ambassador not ready'; sleep 5 & wait $!; done"]
+        - name: ambassador
+          image: nginx:stable
+          volumeMounts:
+            - name: config
+              mountPath: /etc/nginx/conf.d
+      volumes:
+        - name: config
+          configMap:
+            name: ambassador-config

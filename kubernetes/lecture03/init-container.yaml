@@ -1,0 +1,32 @@
+# Initializer pattern: the init container prepares the page, then nginx serves it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: welcome
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: welcome
+  template:
+    metadata:
+      labels:
+        app: welcome
+    spec:
+      initContainers:
+        - name: write-page
+          image: busybox:1.37.0
+          # The pause keeps the Pod in Init:0/1 long enough to observe it.
+          command: ["sh", "-c", "echo \"<h1>Prepared by the init container of $HOSTNAME at $(date)</h1>\" > /work/index.html; sleep 15"]
+          volumeMounts:
+            - name: page
+              mountPath: /work
+      containers:
+        - name: nginx
+          image: nginx:stable
+          volumeMounts:
+            - name: page
+              mountPath: /usr/share/nginx/html
+      volumes:
+        - name: page
+          emptyDir: {}
