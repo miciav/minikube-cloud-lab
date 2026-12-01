@@ -103,18 +103,40 @@ _cloud_lab_configure() {
     # The function keyword avoids expanding a pre-existing alias in both shells.
     function labcompose {
         if [[ $CLOUD_LAB_RUNTIME == docker ]]; then
-            docker compose --project-directory "$CLOUD_LAB_ROOT" --env-file "$CLOUD_LAB_ROOT/.env" \
+            _cloud_lab_with_images docker compose --project-directory "$CLOUD_LAB_ROOT" --env-file "$CLOUD_LAB_ROOT/.env" \
                 -f "$CLOUD_LAB_ROOT/compose.yaml" "$@"
         elif command -v podman-compose >/dev/null 2>&1; then
-            podman-compose -f "$CLOUD_LAB_ROOT/compose.rootless.yaml" "$@"
+            _cloud_lab_with_images podman-compose -f "$CLOUD_LAB_ROOT/compose.rootless.yaml" "$@"
         else
-            podman compose -f "$CLOUD_LAB_ROOT/compose.rootless.yaml" "$@"
+            _cloud_lab_with_images podman compose -f "$CLOUD_LAB_ROOT/compose.rootless.yaml" "$@"
         fi
+    }
+    # Lab image references for the checkout's VERSION, one NAME=ref line per variable that
+    # neither the environment nor .env sets; overrides such as :dev images keep winning.
+    function _cloud_lab_image_env {
+        local version entry var re='^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$'
+        version=$(cat "$CLOUD_LAB_ROOT/VERSION" 2>/dev/null) || return 0
+        [[ $version =~ $re ]] || return 0
+        for entry in cloud:CLOUD_IMAGE nfs:NFS_IMAGE portal:PORTAL_IMAGE lab:LAB_IMAGE \
+            instance-ubuntu:UBUNTU_IMAGE instance-debian:DEBIAN_IMAGE; do
+            var=${entry#*:}
+            printenv "$var" >/dev/null && continue
+            grep -Eq "^[[:space:]]*(export[[:space:]]+)?${var}[[:space:]]*=" "$CLOUD_LAB_ROOT/.env" 2>/dev/null && continue
+            printf '%s=ghcr.io/miciav/minikube-cloud-lab/%s:v%s\n' "$var" "${entry%%:*}" "$version"
+        done
+    }
+    # Run a command with the checkout's image references; the subshell keeps them out of the session.
+    function _cloud_lab_with_images {
+        (
+            local pair
+            while IFS= read -r pair; do export "$pair"; done < <(_cloud_lab_image_env)
+            "$@"
+        )
     }
     # One-off tools container (lab, kubectl).
     function _cloud_lab_run {
         if [[ $CLOUD_LAB_RUNTIME == docker ]]; then
-            docker compose --progress quiet --project-directory "$CLOUD_LAB_ROOT" --env-file "$CLOUD_LAB_ROOT/.env" \
+            _cloud_lab_with_images docker compose --progress quiet --project-directory "$CLOUD_LAB_ROOT" --env-file "$CLOUD_LAB_ROOT/.env" \
                 -f "$CLOUD_LAB_ROOT/compose.yaml" run "$@"
         else
             labcompose --profile tools run "$@"

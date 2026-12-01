@@ -863,3 +863,91 @@ func TestConfigurationTellsHowToStartAndStopTheLab(t *testing.T) {
 		t.Fatalf("configure must point to lab up and lab down: %s (%v)", out, err)
 	}
 }
+
+// imageEnvStub replaces the docker stub with one that records the image variables it receives.
+func imageEnvStub(t *testing.T, f configurationFixture) string {
+	t.Helper()
+	log := filepath.Join(f.taskHome, "image-env.log")
+	stub := `#!/bin/sh
+if [ "$1" = info ]; then case "$*" in *Host.Security.Rootless*) exit 1;; esac; echo seccomp; exit; fi
+printf '%s\000' "$@" >> "$CONFIG_TEST_DOCKER_LOG"
+printf 'CLOUD_IMAGE=%s LAB_IMAGE=%s UBUNTU_IMAGE=%s\n' "${CLOUD_IMAGE-unset}" "${LAB_IMAGE-unset}" "${UBUNTU_IMAGE-unset}" >> "` + log + `"
+`
+	if err := os.WriteFile(filepath.Join(f.bin, "docker"), []byte(stub), 0o700); err != nil { // #nosec G306 -- private executable fixture.
+		t.Fatal(err)
+	}
+	return log
+}
+
+func writeVersion(t *testing.T, f configurationFixture, version string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(f.root, "VERSION"), []byte(version+"\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestWrappersSelectImagesFromVersion(t *testing.T) {
+	for _, shell := range []string{"bash", "zsh"} {
+		t.Run(shell, func(t *testing.T) {
+			f := newConfigurationFixture(t)
+			log := imageEnvStub(t, f)
+			writeVersion(t, f, "2026.12.01")
+			out, err := f.runShell(t, shell, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
+labcompose ps 'arg with spaces' || exit
+lab status yakd`)
+			if err != nil {
+				t.Fatalf("wrappers: %s (%v)", out, err)
+			}
+			data, _ := os.ReadFile(log)
+			want := "CLOUD_IMAGE=ghcr.io/miciav/minikube-cloud-lab/cloud:v2026.12.01 LAB_IMAGE=ghcr.io/miciav/minikube-cloud-lab/lab:v2026.12.01 UBUNTU_IMAGE=ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:v2026.12.01"
+			lines := strings.Split(strings.TrimSpace(string(data)), "\n")
+			if len(lines) != 2 || lines[0] != want || lines[1] != want {
+				t.Fatalf("image env: %q", lines)
+			}
+			if args := strings.Join(dockerArgv(t, f), " "); !strings.Contains(args, "ps arg with spaces") {
+				t.Fatalf("argv lost: %q", args)
+			}
+		})
+	}
+}
+
+func TestWrappersKeepImageOverrides(t *testing.T) {
+	f := newConfigurationFixture(t)
+	log := imageEnvStub(t, f)
+	writeVersion(t, f, "2026.12.01")
+	if err := os.WriteFile(filepath.Join(f.root, ".env"), []byte("UID=1001\nCLOUD_IMAGE=example/cloud:dev\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	out, err := f.run(t, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
+LAB_IMAGE=example/lab:dev labcompose ps`)
+	if err != nil {
+		t.Fatalf("overrides: %s (%v)", out, err)
+	}
+	data, _ := os.ReadFile(log)
+	want := "CLOUD_IMAGE=unset LAB_IMAGE=example/lab:dev UBUNTU_IMAGE=ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:v2026.12.01"
+	if got := strings.TrimSpace(string(data)); got != want {
+		t.Fatalf("overrides: %q want %q", got, want)
+	}
+}
+
+func TestWrappersIgnoreMissingOrInvalidVersion(t *testing.T) {
+	for _, version := range []string{"", "latest; touch pwned", "2026.12.1"} {
+		f := newConfigurationFixture(t)
+		log := imageEnvStub(t, f)
+		if version != "" {
+			writeVersion(t, f, version)
+		}
+		out, err := f.run(t, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
+labcompose ps`)
+		if err != nil {
+			t.Fatalf("version %q: %s (%v)", version, out, err)
+		}
+		data, _ := os.ReadFile(log)
+		if got := strings.TrimSpace(string(data)); got != "CLOUD_IMAGE=unset LAB_IMAGE=unset UBUNTU_IMAGE=unset" {
+			t.Fatalf("version %q exported %q", version, got)
+		}
+		if _, err := os.Stat(filepath.Join(f.taskHome, "pwned")); err == nil {
+			t.Fatal("VERSION content was executed")
+		}
+	}
+}
