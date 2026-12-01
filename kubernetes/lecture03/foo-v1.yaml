@@ -1,0 +1,20 @@
+# Blue/green: version 1 of the application (blue).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: foo-v1
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: foo
+      version: "1"
+  template:
+    metadata:
+      labels:
+        app: foo
+        version: "1"
+    spec:
+      containers:
+        - name: nginx
+          image: nginx:1.18

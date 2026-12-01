@@ -20,6 +20,7 @@ on:
       - 'tests/instance-*.sh'
       - 'tests/registry*.sh'
       - 'tests/lecture03-ingress.sh'
+      - 'tests/lecture03-patterns.sh'
       - 'kubernetes/lecture03/**'
       - 'tests/service-exposure.sh'
       - '.github/workflows/student-path.yml'
@@ -169,6 +170,7 @@ jobs:
           # Recreates the cloud on the way.
           bash tests/registry.sh
           bash tests/lecture03-ingress.sh
+          bash tests/lecture03-patterns.sh
           TEST_CLOUD_CONTAINER=$(docker compose ps -q cloud)
           test "$(kubectl get storageclass cloud-standard -o jsonpath='{.provisioner}')" = cloudlab.unimib.it/nfs
           bash tests/storage-capacity.sh

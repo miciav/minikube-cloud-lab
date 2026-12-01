@@ -1,0 +1,62 @@
+# Sidecar pattern: git-sync keeps a shared volume up to date, nginx serves it.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: site
+spec:
+  storageClassName: cloud-standard
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 64Mi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: site
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: site
+  template:
+    metadata:
+      labels:
+        app: site
+    spec:
+      volumes:
+        - name: content
+          persistentVolumeClaim:
+            claimName: site
+      containers:
+        - name: nginx
+          image: nginx:stable
+          volumeMounts:
+            - name: content
+              mountPath: /usr/share/nginx # git-sync's /data/html link becomes the web root
+        - name: git-sync
+          image: registry.k8s.io/git-sync/git-sync:v4.8.1
+          env:
+            - name: GITSYNC_REPO
+              value: https://github.com/mdn/beginner-html-site-styled
+            - name: GITSYNC_REF
+              value: main
+            - name: GITSYNC_ROOT # a sub-directory git-sync creates and owns
+              value: /data/repo
+            - name: GITSYNC_LINK
+              value: /data/html
+            - name: GITSYNC_PERIOD
+              value: 30s
+          volumeMounts:
+            - name: content
+              mountPath: /data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: site
+spec:
+  selector:
+    app: site
+  ports:
+    - port: 80
