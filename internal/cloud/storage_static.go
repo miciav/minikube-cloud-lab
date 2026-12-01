@@ -122,7 +122,7 @@ func (s *Service) syncPublication(ctx context.Context, client kubernetes.Interfa
 	if err != nil {
 		return fmt.Errorf("%w: invalid stored volume capacity", ErrFailedPrecondition)
 	}
-	pv := &corev1.PersistentVolume{ObjectMeta: metav1.ObjectMeta{Name: v.ID, Labels: map[string]string{"cloud.minikube.local/volume": v.ID}}, Spec: corev1.PersistentVolumeSpec{
+	pv := &corev1.PersistentVolume{ObjectMeta: metav1.ObjectMeta{Name: v.ID, Labels: map[string]string{"cloudlab.unimib.it/volume": v.ID}}, Spec: corev1.PersistentVolumeSpec{
 		Capacity: corev1.ResourceList{corev1.ResourceStorage: capacity}, AccessModes: []corev1.PersistentVolumeAccessMode{corev1.ReadWriteOnce}, PersistentVolumeReclaimPolicy: corev1.PersistentVolumeReclaimRetain, StorageClassName: "cloud-static", MountOptions: []string{nfsMountVersion}, PersistentVolumeSource: corev1.PersistentVolumeSource{NFS: &corev1.NFSVolumeSource{Server: s.storageServer, Path: "/data/volumes/" + v.ID}},
 	}}
 	setDirectoryPV(pv, v)
@@ -157,7 +157,7 @@ func capacityEquals(pv *corev1.PersistentVolume, v Volume) bool {
 }
 
 func (s *Service) checkStaticPV(v Volume, pv *corev1.PersistentVolume) error {
-	if pv.Labels["cloud.minikube.local/volume"] != v.ID || !volumeSourceMatches(pv, s.storageServer, v) || pv.Spec.StorageClassName != "cloud-static" || pv.Spec.PersistentVolumeReclaimPolicy != corev1.PersistentVolumeReclaimRetain || !capacityEquals(pv, v) || len(pv.Spec.AccessModes) != 1 || pv.Spec.AccessModes[0] != corev1.ReadWriteOnce {
+	if pv.Labels["cloudlab.unimib.it/volume"] != v.ID || !volumeSourceMatches(pv, s.storageServer, v) || pv.Spec.StorageClassName != "cloud-static" || pv.Spec.PersistentVolumeReclaimPolicy != corev1.PersistentVolumeReclaimRetain || !capacityEquals(pv, v) || len(pv.Spec.AccessModes) != 1 || pv.Spec.AccessModes[0] != corev1.ReadWriteOnce {
 		return fmt.Errorf("%w: static persistent volume identity differs", ErrConflict)
 	}
 	if v.PVUID != "" && string(pv.UID) != v.PVUID {

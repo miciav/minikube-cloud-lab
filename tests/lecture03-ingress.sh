@@ -22,7 +22,7 @@ endpoint() {
     local address port
     for _ in {1..90}; do
         address=$(kubectl get ingress "$1" -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
-        port=$(kubectl get ingress "$1" -o jsonpath='{.metadata.annotations.minikube-cloud-lab\.io/host-endpoints}' | jq -r '.[0].hostPort // empty' 2>/dev/null || true)
+        port=$(kubectl get ingress "$1" -o jsonpath='{.metadata.annotations.cloudlab\.unimib\.it/host-endpoints}' | jq -r '.[0].hostPort // empty' 2>/dev/null || true)
         if [[ -n $address && -n $port ]]; then echo "$address $port"; return; fi
         sleep 2
     done

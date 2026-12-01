@@ -16,8 +16,8 @@ import (
 
 // Controller-owned annotations describe observed local exposure.
 const (
-	HostEndpointsAnnotation = "minikube-cloud-lab.io/host-endpoints"
-	ExposureErrorAnnotation = "minikube-cloud-lab.io/exposure-error"
+	HostEndpointsAnnotation = "cloudlab.unimib.it/host-endpoints"
+	ExposureErrorAnnotation = "cloudlab.unimib.it/exposure-error"
 )
 
 // Reconcile derives local relays from a complete, successful Service list.

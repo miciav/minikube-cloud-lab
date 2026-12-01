@@ -311,7 +311,7 @@ func TestDashboardReadiness(t *testing.T) {
 		t.Fatal(err)
 	}
 	check("missing local endpoint")
-	svc.SetAnnotations(map[string]string{"minikube-cloud-lab.io/host-endpoints": `[{"servicePort":80,"nodePort":31000,"hostPort":31000}]`})
+	svc.SetAnnotations(map[string]string{"cloudlab.unimib.it/host-endpoints": `[{"servicePort":80,"nodePort":31000,"hostPort":31000}]`})
 	if err := f.Tracker().Update(service, svc, "yakd-dashboard"); err != nil {
 		t.Fatal(err)
 	}

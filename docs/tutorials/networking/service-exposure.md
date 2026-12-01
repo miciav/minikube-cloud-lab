@@ -39,9 +39,9 @@ old /24 configuration, follow the [network migration instructions](../../operati
 
 ## Relay behavior
 
-`lab services` reads the `minikube-cloud-lab.io/host-endpoints` JSON annotation
+`lab services` reads the `cloudlab.unimib.it/host-endpoints` JSON annotation
 (`name`, `servicePort`, `nodePort`, `hostPort`) and
-`minikube-cloud-lab.io/exposure-error`. Its Kubernetes equivalent is
+`cloudlab.unimib.it/exposure-error`. Its Kubernetes equivalent is
 `kubectl get nodes,services -A -o json`. The `NODE_ENDPOINTS` column combines
 node InternalIPs with the Service's allocated NodePorts, including every node
 and port; it requires permission to list Nodes. These are cluster-network
