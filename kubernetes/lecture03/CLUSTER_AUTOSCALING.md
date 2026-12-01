@@ -48,7 +48,7 @@ kubectl -n default get deployment lab-load
 kubectl -n default get pods -l app=lab-load
 ```
 
-Check that the autoscaler is available and `lab-load` exists with **zero replicas** and no Pods. Read the [Deployment](autoscaler/deployment.yaml), [RBAC](autoscaler/rbac.yaml) and [cloud-config](autoscaler/cloud-config.yaml) manifests. The controller uses `--cloud-provider=externalgrpc` and the internal endpoint `host.minikube.internal:9090`. Applying `autoscaler/` creates the controller's ServiceAccount, RBAC, ConfigMap and Deployment.
+Check that the autoscaler is available and `lab-load` exists with **zero replicas** and no Pods. Read the [Deployment](autoscaler/deployment.yaml), [RBAC](autoscaler/rbac.yaml) and [cloud-config](autoscaler/cloud-config.yaml) manifests. The controller uses `--cloud-provider=externalgrpc` and the internal endpoint `cloud.cloudlab.internal:9090`. Applying `autoscaler/` creates the controller's ServiceAccount, RBAC, ConfigMap and Deployment.
 
 In two additional terminals, run `source scripts/configure.sh` from the repository root and start the watches **before generating load**.
 

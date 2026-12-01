@@ -236,7 +236,7 @@ func startNode(ctx context.Context, cc *config.ClusterConfig, n *config.Node, ap
 	if err != nil {
 		return nil, err
 	}
-	if err := machine.AddHostAlias(r, constants.HostAlias, ip); err != nil {
+	if err := machine.AddHostAlias(r, cloudHostAlias, ip); err != nil {
 		return nil, err
 	}
 	bs, err := cluster.Bootstrapper(api, "kubeadm", *cc, r)
@@ -247,7 +247,7 @@ func startNode(ctx context.Context, cc *config.ClusterConfig, n *config.Node, ap
 		if err := joinWorker(cc, n, api, bs, cr); err != nil {
 			return nil, err
 		}
-		if err := labelWorker(ctx, cc.Name, config.MachineName(*cc, *n)); err != nil {
+		if err := labelNode(ctx, cc.Name, config.MachineName(*cc, *n), true); err != nil {
 			return nil, err
 		}
 		return nil, verifyNodes(ctx, cc.Name, r)
@@ -272,6 +272,9 @@ func startNode(ctx context.Context, cc *config.ClusterConfig, n *config.Node, ap
 		return nil, err
 	}
 	if err := configureClusterDNS(ctx, cc.Name, ip.String()); err != nil {
+		return nil, err
+	}
+	if err := labelNode(ctx, cc.Name, config.MachineName(*cc, *n), false); err != nil {
 		return nil, err
 	}
 	return settings, nil
@@ -362,12 +365,12 @@ func configureClusterDNS(ctx context.Context, name, ip string) error {
 		return err
 	}
 	core := cm.Data["Corefile"]
-	if !strings.Contains(core, constants.HostAlias) {
+	if !strings.Contains(core, cloudHostAlias) {
 		switch {
 		case strings.Contains(core, "hosts {"):
-			cm.Data["Corefile"] = strings.Replace(core, "hosts {", fmt.Sprintf("hosts {\n %s %s", ip, constants.HostAlias), 1)
+			cm.Data["Corefile"] = strings.Replace(core, "hosts {", fmt.Sprintf("hosts {\n %s %s", ip, cloudHostAlias), 1)
 		case strings.Contains(core, "forward ."):
-			cm.Data["Corefile"] = strings.Replace(core, "forward .", fmt.Sprintf("hosts {\n %s %s\n fallthrough\n }\n forward .", ip, constants.HostAlias), 1)
+			cm.Data["Corefile"] = strings.Replace(core, "forward .", fmt.Sprintf("hosts {\n %s %s\n fallthrough\n }\n forward .", ip, cloudHostAlias), 1)
 		default:
 			return fmt.Errorf("cluster %s: unsupported CoreDNS configuration", name)
 		}
@@ -378,14 +381,28 @@ func configureClusterDNS(ctx context.Context, name, ip string) error {
 	return nil
 }
 
-func labelWorker(ctx context.Context, cluster, name string) error {
+// cloudHostAlias is the name nodes and Pods use to reach the cloud API on the lab network.
+const cloudHostAlias = "cloud.cloudlab.internal"
+
+// minikubeNodeLabels are set by the minikube bootstrapper; the lab shows only cloud labels.
+var minikubeNodeLabels = []string{"name", "primary", "version", "commit", "updated_at"}
+
+// labelNode removes the minikube bootstrapper labels and, on workers, adds the worker role.
+func labelNode(ctx context.Context, cluster, name string, worker bool) error {
 	client, err := kapi.Client(cluster)
 	if err != nil {
 		return err
 	}
-	patch := []byte(`{"metadata":{"labels":{"node-role.kubernetes.io/worker":"worker"}}}`)
+	labels := map[string]any{}
+	for _, key := range minikubeNodeLabels {
+		labels["minikube.k8s.io/"+key] = nil // a merge-patch null deletes the label
+	}
+	if worker {
+		labels["node-role.kubernetes.io/worker"] = "worker"
+	}
+	patch, _ := json.Marshal(map[string]any{"metadata": map[string]any{"labels": labels}})
 	if _, err := client.CoreV1().Nodes().Patch(ctx, name, types.MergePatchType, patch, metav1.PatchOptions{}); err != nil {
-		return fmt.Errorf("label worker %s: %w", name, err)
+		return fmt.Errorf("label node %s: %w", name, err)
 	}
 	return nil
 }

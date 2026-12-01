@@ -270,7 +270,7 @@ Inspect the configuration files:
 - [Autoscaler permissions](../../../lab/manifests/autoscaler/rbac.yaml)
 
 Find `--cloud-provider=externalgrpc` and the address
-`host.minikube.internal:9090`. Nodes and CoreDNS map this name to the cloud
+`cloud.cloudlab.internal:9090`. Nodes and CoreDNS map this name to the cloud
 container on the shared Docker bridge. Autoscaler runs inside Kubernetes and
 contacts the cloud through this internal endpoint. Creating a cluster and installing
 Autoscaler are separate actions.

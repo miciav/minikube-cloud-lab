@@ -122,7 +122,7 @@ func TestClusterDNSUsesManagedContext(t *testing.T) {
 				t.Fatal(err)
 			}
 			updated := <-updates
-			if !strings.Contains(updated, "10.0.0.1 host.minikube.internal") || strings.Count(updated, "hosts {") != 1 || !strings.Contains(updated, "forward . /etc/resolv.conf") {
+			if !strings.Contains(updated, "10.0.0.1 cloud.cloudlab.internal") || strings.Count(updated, "hosts {") != 1 || !strings.Contains(updated, "forward . /etc/resolv.conf") {
 				t.Fatalf("invalid DNS update: %q", updated)
 			}
 			if existing && !strings.Contains(updated, "existing.local") {
@@ -132,7 +132,7 @@ func TestClusterDNSUsesManagedContext(t *testing.T) {
 	}
 }
 
-func TestLabelWorkerUsesManagedContextAndPreservesOtherFields(t *testing.T) {
+func TestLabelNodeUsesManagedContextAndPreservesOtherFields(t *testing.T) {
 	for _, forbidden := range []bool{false, true} {
 		t.Run(fmt.Sprint(forbidden), func(t *testing.T) {
 			requests := make(chan map[string]any, 2)
@@ -156,15 +156,19 @@ func TestLabelWorkerUsesManagedContextAndPreservesOtherFields(t *testing.T) {
 			defer server.Close()
 			yakdConfig(t, server.URL)
 			for range 2 {
-				err := labelWorker(t.Context(), "demo", "demo-m02")
+				err := labelNode(t.Context(), "demo", "demo-m02", true)
 				if forbidden && !apierrors.IsForbidden(err) || !forbidden && err != nil {
 					t.Fatalf("forbidden=%v: %v", forbidden, err)
 				}
 				select {
 				case patch := <-requests:
-					want := map[string]any{"metadata": map[string]any{"labels": map[string]any{"node-role.kubernetes.io/worker": "worker"}}}
+					labels := map[string]any{"node-role.kubernetes.io/worker": "worker"}
+					for _, key := range []string{"name", "primary", "version", "commit", "updated_at"} {
+						labels["minikube.k8s.io/"+key] = nil // merge patch null removes the label
+					}
+					want := map[string]any{"metadata": map[string]any{"labels": labels}}
 					if !reflect.DeepEqual(patch, want) {
-						t.Fatalf("patch must change only the worker role: %#v", patch)
+						t.Fatalf("patch must set the worker role and remove minikube labels only: %#v", patch)
 					}
 				default:
 					t.Fatal("worker role was not applied to the managed cluster")
@@ -172,7 +176,7 @@ func TestLabelWorkerUsesManagedContextAndPreservesOtherFields(t *testing.T) {
 			}
 			ctx, cancel := context.WithCancel(t.Context())
 			cancel()
-			if err := labelWorker(ctx, "demo", "demo-m02"); !errors.Is(err, context.Canceled) {
+			if err := labelNode(ctx, "demo", "demo-m02", true); !errors.Is(err, context.Canceled) {
 				t.Fatalf("canceled labeling: %v", err)
 			}
 		})
@@ -238,5 +242,27 @@ func TestNodeRuntimeTrustsLabSubnet(t *testing.T) {
 	}
 	if !strings.Contains(r.rendered, "/etc/containerd/certs.d/172.30.0.0/23") {
 		t.Fatalf("rendered %q", r.rendered)
+	}
+}
+
+func TestLabelControlPlaneOnlyRemovesMinikubeLabels(t *testing.T) {
+	patches := make(chan map[string]any, 1)
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var patch map[string]any
+		if r.URL.Path != "/api/v1/nodes/demo" || json.NewDecoder(r.Body).Decode(&patch) != nil {
+			t.Errorf("unexpected request %s", r.URL)
+		}
+		patches <- patch
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"kind":"Node","apiVersion":"v1","metadata":{"name":"demo"}}`))
+	}))
+	defer server.Close()
+	yakdConfig(t, server.URL)
+	if err := labelNode(t.Context(), "demo", "demo", false); err != nil {
+		t.Fatal(err)
+	}
+	labels := (<-patches)["metadata"].(map[string]any)["labels"].(map[string]any)
+	if _, ok := labels["node-role.kubernetes.io/worker"]; ok || len(labels) != 5 || labels["minikube.k8s.io/primary"] != nil {
+		t.Fatalf("control-plane patch %#v", labels)
 	}
 }

@@ -6,5 +6,5 @@ metadata:
 data:
   cloud-config.yaml: |
     # Teaching demo only: plaintext endpoint on the host.
-    address: host.minikube.internal:9090
+    address: cloud.cloudlab.internal:9090
     grpc_timeout: 10m
