@@ -49,6 +49,17 @@ DEBIAN_IMAGE=minikube-cloud-lab/instance-debian:dev
 CI checks Go, TypeScript, UI/browser tests, manifests, a live portal-to-cloud image
 smoke test, Compose, and images on Ubuntu amd64. It runs Trivy against
 fixable CRITICAL/HIGH findings, and publishes amd64/arm64 images to GHCR.
+
+### Releasing images to students
+
+`VERSION` holds the course release as a date: `2026.12.01`, or `2026.12.01.2` for a second
+release the same day. The shell wrappers from `scripts/configure.sh` run the images tagged
+`v<VERSION>` (cloud, lab, nfs, portal, instance-ubuntu, instance-debian) for every image
+variable that neither the environment nor `.env` sets, so the `:dev` entries above keep
+winning. To release, change `VERSION` in a pull request and merge it. On `main`, CI publishes
+`v<VERSION>` once, next to `latest` and `sha-<commit>`, and never overwrites it afterwards;
+later commits reach students only with the next `VERSION`. A pull request that sets `VERSION`
+to an already published tag fails.
 The opt-in browser test `PORTAL_REAL_URL=http://localhost:3000 npm --prefix web run test:e2e -- real.spec.ts`
 creates and deletes a real cluster and volume: run it only against a disposable
 cloud with dedicated state/storage, never a student cloud containing work.

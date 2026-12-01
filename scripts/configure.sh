@@ -103,18 +103,40 @@ _cloud_lab_configure() {
     # The function keyword avoids expanding a pre-existing alias in both shells.
     function labcompose {
         if [[ $CLOUD_LAB_RUNTIME == docker ]]; then
-            docker compose --project-directory "$CLOUD_LAB_ROOT" --env-file "$CLOUD_LAB_ROOT/.env" \
+            _cloud_lab_with_images docker compose --project-directory "$CLOUD_LAB_ROOT" --env-file "$CLOUD_LAB_ROOT/.env" \
                 -f "$CLOUD_LAB_ROOT/compose.yaml" "$@"
         elif command -v podman-compose >/dev/null 2>&1; then
-            podman-compose -f "$CLOUD_LAB_ROOT/compose.rootless.yaml" "$@"
+            _cloud_lab_with_images podman-compose -f "$CLOUD_LAB_ROOT/compose.rootless.yaml" "$@"
         else
-            podman compose -f "$CLOUD_LAB_ROOT/compose.rootless.yaml" "$@"
+            _cloud_lab_with_images podman compose -f "$CLOUD_LAB_ROOT/compose.rootless.yaml" "$@"
         fi
+    }
+    # Lab image references for the checkout's VERSION, one NAME=ref line per variable that
+    # neither the environment nor .env sets; overrides such as :dev images keep winning.
+    function _cloud_lab_image_env {
+        local version entry var re='^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$'
+        version=$(cat "$CLOUD_LAB_ROOT/VERSION" 2>/dev/null) || return 0
+        [[ $version =~ $re ]] || return 0
+        for entry in cloud:CLOUD_IMAGE nfs:NFS_IMAGE portal:PORTAL_IMAGE lab:LAB_IMAGE \
+            instance-ubuntu:UBUNTU_IMAGE instance-debian:DEBIAN_IMAGE; do
+            var=${entry#*:}
+            printenv "$var" >/dev/null && continue
+            grep -Eq "^[[:space:]]*(export[[:space:]]+)?${var}[[:space:]]*=" "$CLOUD_LAB_ROOT/.env" 2>/dev/null && continue
+            printf '%s=ghcr.io/miciav/minikube-cloud-lab/%s:v%s\n' "$var" "${entry%%:*}" "$version"
+        done
+    }
+    # Run a command with the checkout's image references; the subshell keeps them out of the session.
+    function _cloud_lab_with_images {
+        (
+            local pair
+            while IFS= read -r pair; do export "$pair"; done < <(_cloud_lab_image_env)
+            "$@"
+        )
     }
     # One-off tools container (lab, kubectl).
     function _cloud_lab_run {
         if [[ $CLOUD_LAB_RUNTIME == docker ]]; then
-            docker compose --progress quiet --project-directory "$CLOUD_LAB_ROOT" --env-file "$CLOUD_LAB_ROOT/.env" \
+            _cloud_lab_with_images docker compose --progress quiet --project-directory "$CLOUD_LAB_ROOT" --env-file "$CLOUD_LAB_ROOT/.env" \
                 -f "$CLOUD_LAB_ROOT/compose.yaml" run "$@"
         else
             labcompose --profile tools run "$@"
@@ -201,8 +223,38 @@ _cloud_lab_configure() {
             podman rm --ignore -f -v "${ids[@]}"
         fi
     }
+    # Remove lab images other than the ones this checkout selects, overrides included.
+    # It runs only with a valid VERSION, when all six selected references are known.
+    function _cloud_lab_prune_images {
+        local -a keep stale
+        local line var value ref kept
+        while IFS= read -r line; do keep+=("${line#*=}"); done < <(_cloud_lab_image_env)
+        for var in CLOUD_IMAGE NFS_IMAGE PORTAL_IMAGE LAB_IMAGE UBUNTU_IMAGE DEBIAN_IMAGE; do
+            value=$(printenv "$var") && keep+=("$value")
+            value=$(sed -n -E "s/^[[:space:]]*(export[[:space:]]+)?${var}[[:space:]]*=[[:space:]]*['\"]?([^'\"]*)['\"]?[[:space:]]*\$/\2/p" \
+                "$CLOUD_LAB_ROOT/.env" 2>/dev/null)
+            [[ -n $value ]] && keep+=("${value##*$'\n'}")
+        done
+        [[ ${#keep[@]} -ge 6 ]] || return 0
+        while IFS= read -r ref; do
+            # Never touch images of other repositories, even if a runtime ignores the filter.
+            [[ $ref == ghcr.io/miciav/minikube-cloud-lab/* && $ref != *:\<none\> ]] || continue
+            kept=
+            for value in "${keep[@]}"; do [[ $ref == "$value" ]] && kept=1; done
+            [[ -n $kept ]] || stale+=("$ref")
+        done < <("$CLOUD_LAB_RUNTIME" images --format '{{.Repository}}:{{.Tag}}' \
+            --filter 'reference=ghcr.io/miciav/minikube-cloud-lab/*' 2>/dev/null)
+        [[ ${#stale[@]} -gt 0 ]] || return 0
+        # Images still used by a container stay; the next lab up retries them.
+        "$CLOUD_LAB_RUNTIME" rmi "${stale[@]}" >/dev/null 2>&1 || true
+        printf 'Removed outdated lab images: %s\n' "${stale[*]}"
+    }
     function _cloud_lab_up {
-        labcompose up -d cloud || return
+        if ! labcompose up -d cloud; then
+            printf '%s\n' 'The cloud did not start. If you just updated the checkout, its images may still be publishing: retry in a few minutes.' >&2
+            return 1
+        fi
+        _cloud_lab_prune_images
         local attempt
         for attempt in {1..60}; do
             if cloud machine-types list >/dev/null 2>&1; then
@@ -246,7 +298,8 @@ _cloud_lab_configure() {
         esac
         case "${2:-}" in
             portal|monitoring)
-                CLOUD_RUNTIME=$CLOUD_LAB_RUNTIME python3 "$CLOUD_LAB_ROOT/scripts/console-module.py" "$@"
+                # The module runs Compose itself, so it needs the checkout's image references too.
+                _cloud_lab_with_images env CLOUD_RUNTIME="$CLOUD_LAB_RUNTIME" python3 "$CLOUD_LAB_ROOT/scripts/console-module.py" "$@"
                 return
                 ;;
             object-storage|queue|database)

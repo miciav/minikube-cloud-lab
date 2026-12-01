@@ -125,6 +125,16 @@ for the cloud API or your kubeconfig. Allow a short startup interval for the fir
 measurements. A manifest installation error fails cluster creation; an initially
 empty Metrics API is shown as unavailable until observations arrive.
 
+## Updating the lab
+
+The images follow the checkout: `VERSION` names the release, and the wrappers use the images
+tagged `v<VERSION>`. To update, run `git pull`, then `lab up`. Compose downloads the images of
+the new release, and `lab up` removes the course images the checkout no longer selects, except
+images still used by a container. Images from other repositories are never touched. Without a
+valid `VERSION`, nothing is removed and Compose falls back to the `latest` images. If `lab up`
+fails right after an update, the release may still be publishing: retry a few minutes later.
+Image variables in `.env` or the environment, such as `CLOUD_IMAGE`, override the release.
+
 ## State and reset
 
 Compose mounts `~/.minikube-cloud-lab` at `/data` and `~/.kube` at `/kube`.
