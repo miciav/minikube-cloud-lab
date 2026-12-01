@@ -39,7 +39,8 @@ func newConfigurationFixture(t *testing.T) configurationFixture {
 		"id":      "case \"$1\" in -u) printf '1001\\n';; -g) printf '1002\\n';; *) exit 1;; esac",
 		"stat":    "if [ \"${CONFIG_TEST_SOCKET_FAIL:-}\" = 1 ]; then exit 1; fi; case \"${CONFIG_TEST_OS:-Linux}\" in Linux) test \"$1\" = -c || exit 1;; Darwin) test \"$1\" = -f || exit 1;; esac; printf '999\\n'",
 		"kubectl": "exit 98",
-		"docker":  "if [ \"$1\" = info ]; then case \"$*\" in *Host.Security.Rootless*) exit 1;; esac; echo seccomp; exit; fi; printf '%s\\000' \"$@\" >> \"$CONFIG_TEST_DOCKER_LOG\"; case \"$*\" in *'exec -T cloud printenv CLOUD_DOCKER_IP') echo 172.29.240.254;; esac; if [ -n \"${CONFIG_TEST_STDIN_LOG:-}\" ]; then cat > \"$CONFIG_TEST_STDIN_LOG\"; fi",
+		"docker":  "if [ \"$1\" = info ]; then case \"$*\" in *Host.Security.Rootless*) exit 1;; esac; echo seccomp; exit; fi; printf '%s\\000' \"$@\" >> \"$CONFIG_TEST_DOCKER_LOG\"; case \"$*\" in *'exec -T cloud printenv CLOUD_DOCKER_IP') echo 172.29.240.254;; *'machine-types list') [ -z \"${CONFIG_TEST_CLOUD_DOWN:-}\" ] || exit 1;; 'ps -a '*created_by.minikube*) [ -z \"${CONFIG_TEST_LEFTOVERS:-}\" ] || printf 'demo\\ndemo-m02\\n';; 'ps -a '*lab.instance*) [ -z \"${CONFIG_TEST_LEFTOVERS:-}\" ] || echo web;; esac; if [ -n \"${CONFIG_TEST_STDIN_LOG:-}\" ]; then cat > \"$CONFIG_TEST_STDIN_LOG\"; fi",
+		"sleep":   "exit 0",
 		"podman":  "printf '%s\\000' \"$@\" >> \"$CONFIG_TEST_DOCKER_LOG\"",
 	} {
 		if err := os.WriteFile(filepath.Join(f.bin, name), []byte("#!/bin/sh\n"+body+"\n"), 0o700); err != nil {
@@ -768,6 +769,89 @@ func TestConsoleStatusFromConfiguredShell(t *testing.T) {
 					t.Fatalf("%s: %v", out, err)
 				}
 			})
+		}
+	}
+}
+
+func dockerArgv(t *testing.T, f configurationFixture) []string {
+	t.Helper()
+	data, err := os.ReadFile(f.dockerLog)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return strings.Split(strings.TrimSuffix(string(data), "\x00"), "\x00")
+}
+
+func TestLabUpStartsCloudAndWaitsForItsAPI(t *testing.T) {
+	for _, shell := range []string{"bash", "zsh"} {
+		t.Run(shell, func(t *testing.T) {
+			f := newConfigurationFixture(t)
+			out, err := f.runShell(t, shell, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
+lab up`)
+			if err != nil || !strings.Contains(string(out), "Cloud ready.") {
+				t.Fatalf("lab up: %s (%v)", out, err)
+			}
+			args := strings.Join(dockerArgv(t, f), " ")
+			up := strings.Index(args, "up -d cloud")
+			if up < 0 || !strings.Contains(args[up:], "exec -T cloud cloud machine-types list") {
+				t.Fatalf("lab up must start the cloud, then poll its API: %q", args)
+			}
+		})
+	}
+}
+
+func TestLabUpReportsACloudThatNeverAnswers(t *testing.T) {
+	f := newConfigurationFixture(t)
+	out, err := f.run(t, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
+lab up`, "CONFIG_TEST_CLOUD_DOWN=1")
+	if err == nil || !strings.Contains(string(out), "labcompose logs cloud") {
+		t.Fatalf("unanswered API: %s (%v)", out, err)
+	}
+	if n := strings.Count(strings.Join(dockerArgv(t, f), " "), "machine-types list"); n != 60 {
+		t.Fatalf("polled the API %d times, want 60", n)
+	}
+}
+
+func TestLabDownErasesDataOnlyWithoutClustersOrInstances(t *testing.T) {
+	for _, shell := range []string{"bash", "zsh"} {
+		t.Run(shell, func(t *testing.T) {
+			f := newConfigurationFixture(t)
+			out, err := f.runShell(t, shell, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
+lab down`, "CONFIG_TEST_LEFTOVERS=1")
+			text := string(out)
+			if err == nil || !strings.Contains(text, "cluster nodes: demo demo-m02") || !strings.Contains(text, "instances: web") || !strings.Contains(text, "cloud clusters delete") {
+				t.Fatalf("leftovers must stop lab down: %s (%v)", out, err)
+			}
+			args := dockerArgv(t, f)
+			if strings.Contains(strings.Join(args, " "), "down -v") {
+				t.Fatalf("lab down erased data with clusters left: %q", args)
+			}
+			if !reflect.DeepEqual(args[:5], []string{"ps", "-a", "--filter", "network=minikube-cloud-lab", "--filter"}) {
+				t.Fatalf("leftover query: %q", args)
+			}
+			if err := os.Remove(f.dockerLog); err != nil {
+				t.Fatal(err)
+			}
+			if out, err := f.runShell(t, shell, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
+lab down`); err != nil {
+				t.Fatalf("clean lab down: %s (%v)", out, err)
+			}
+			got := dockerArgv(t, f)
+			want := []string{"compose", "--project-directory", f.root, "--env-file", filepath.Join(f.root, ".env"), "-f", filepath.Join(f.root, "compose.yaml"), "down", "-v"}
+			if !reflect.DeepEqual(got[len(got)-len(want):], want) {
+				t.Fatalf("lab down: %q", got)
+			}
+		})
+	}
+}
+
+func TestLabUpDownRejectExtraArguments(t *testing.T) {
+	f := newConfigurationFixture(t)
+	for _, cmd := range []string{"lab up now", "lab down --force"} {
+		out, err := f.run(t, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
+`+cmd)
+		if err == nil || !strings.Contains(string(out), "Usage: lab") {
+			t.Fatalf("%s: %s (%v)", cmd, out, err)
 		}
 	}
 }

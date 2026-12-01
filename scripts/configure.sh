@@ -201,7 +201,49 @@ _cloud_lab_configure() {
             podman rm --ignore -f -v "${ids[@]}"
         fi
     }
+    function _cloud_lab_up {
+        labcompose up -d cloud || return
+        local attempt
+        for attempt in {1..60}; do
+            if cloud machine-types list >/dev/null 2>&1; then
+                printf 'Cloud ready.\n'
+                return 0
+            fi
+            sleep 2
+        done
+        printf '%s\n' 'The cloud API did not answer within two minutes. Check: labcompose logs cloud' >&2
+        return 1
+    }
+    # Cluster nodes and instances the cloud created; lab down keeps all data while any remains.
+    function _cloud_lab_leftovers {
+        local network=minikube-cloud-lab nodes instances
+        [[ $CLOUD_LAB_RUNTIME == docker ]] || network=minikube-cloud-lab-rootless
+        nodes=$("$CLOUD_LAB_RUNTIME" ps -a --filter "network=$network" --filter label=created_by.minikube.sigs.k8s.io=true \
+            --format '{{.Names}}') || return
+        instances=$("$CLOUD_LAB_RUNTIME" ps -a --filter "network=$network" --filter label=minikube-cloud-lab.instance \
+            --format '{{.Label "minikube-cloud-lab.instance"}}') || return
+        [[ -z $nodes && -z $instances ]] && return 0
+        printf '%s\n' 'lab down erases all lab data, but the cloud still runs:' >&2
+        [[ -z $nodes ]] || printf '  cluster nodes: %s\n' "${nodes//$'\n'/ }" >&2
+        [[ -z $instances ]] || printf '  instances: %s\n' "${instances//$'\n'/ }" >&2
+        printf '%s\n' 'Delete them first (cloud clusters delete NAME, cloud instances delete NAME), then run lab down again.' >&2
+        return 1
+    }
     function lab {
+        case "${1:-}" in
+            up|down)
+                if [[ $# -ne 1 ]]; then
+                    printf 'Usage: lab %s\n' "$1" >&2
+                    return 2
+                fi
+                if [[ $1 == up ]]; then
+                    _cloud_lab_up
+                else
+                    _cloud_lab_leftovers && labcompose down -v
+                fi
+                return
+                ;;
+        esac
         case "${2:-}" in
             portal|monitoring)
                 CLOUD_RUNTIME=$CLOUD_LAB_RUNTIME python3 "$CLOUD_LAB_ROOT/scripts/console-module.py" "$@"
@@ -262,9 +304,9 @@ _cloud_lab_configure() {
     unalias labcompose cloud lab kubectl labtool tofu ansible ansible-playbook 2>/dev/null || true
     if [[ $runtime == docker ]]; then
         printf 'Lab configuration ready. Existing .env values were preserved.\n'
-        printf 'Start the cloud with: labcompose up -d cloud. Optional console: lab install portal\n'
+        printf 'Start the cloud with: lab up. Optional console: lab install portal\n'
     else
-        printf 'Ready. Start: labcompose up -d cloud\n'
+        printf 'Ready. Start: lab up\n'
     fi
 }
 
