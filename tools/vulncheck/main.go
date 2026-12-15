@@ -22,6 +22,9 @@ var reviewed = map[string]string{
 	"GO-2026-4887 github.com/docker/docker@v28.5.2+incompatible": "daemon AuthZ plugin handling; this program only uses the Docker client",
 	// https://github.com/moby/moby/security/advisories/GHSA-pxq6-2prw-chj9
 	"GO-2026-4883 github.com/docker/docker@v28.5.2+incompatible": "daemon plugin installation validation; this program does not install plugins or run a daemon",
+	// Daemon-side Swarm overlay encryption; fixed only in moby/moby/v2 (docker-v29.8.2), no v28 release.
+	// https://github.com/moby/moby/security/advisories/GHSA-6m9p-4h64-m6vh
+	"GO-2026-7067 github.com/docker/docker@v28.5.2+incompatible": "encrypted Swarm overlay networks in the daemon; this program only uses the Docker client and no Swarm",
 }
 
 type record struct {

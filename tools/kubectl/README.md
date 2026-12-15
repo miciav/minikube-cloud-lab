@@ -9,7 +9,7 @@ the lab container is the cloud API. `newKubectlCommand` rebuilds upstream
 `cloud clusters create NAME`, so client-only commands such as `--dry-run=client` still work.
 
 This separate module keeps kubectl on the cluster's 1.37 minor version while
-rebuilding it with Go 1.27.4 and patched `golang.org/x/net` and `golang.org/x/text`.
+rebuilding it with Go 1.27.5 and patched `golang.org/x/net` and `golang.org/x/text`.
 Upstream kubectl images have shipped versions flagged by the CI scanner (v1.35.10 did).
 Keep the Kubernetes module versions, source entrypoint (re-applying the course change)
 and Dockerfile version metadata aligned when upgrading. Commit `go.mod` and `go.sum` after running

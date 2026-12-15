@@ -1,4 +1,4 @@
-# OpenTofu 1.13.9 is the newest release and still embeds these modules.
+# OpenTofu 1.13.11 is the newest release and still embeds these modules.
 # The lab only runs tofu against the local course provider mirror.
 # Each entry expires so the scan fails again; drop them when the image
 # moves to an OpenTofu release built with the fixed versions.
@@ -27,3 +27,7 @@ vulnerabilities:
     paths: [usr/local/bin/tofu]
     expired_at: 2026-12-23
     statement: grpc v1.83.1; fixed in 1.83.2, not yet in an OpenTofu release
+  - id: CVE-2026-116591
+    paths: [usr/local/bin/tofu]
+    expired_at: 2026-12-23
+    statement: klauspost/compress v1.19.2 zstd decoder DoS; fixed in 1.20.2, not yet in an OpenTofu release
