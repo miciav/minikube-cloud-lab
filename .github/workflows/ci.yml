@@ -177,7 +177,7 @@ jobs:
           version=$(cat VERSION)
           [[ $version =~ ^[0-9]{4}\.[0-9]{2}\.[0-9]{2}(\.[0-9]+)?$ ]] || { echo "::error file=VERSION::VERSION must look like 2026.12.01"; exit 1; }
           status=0
-          bash scripts/image-published.sh "ghcr.io/miciav/unimib-cloudlab/portal:v$version" || status=$?
+          IMAGE_PUBLISHED_AUTH=1 bash scripts/image-published.sh "ghcr.io/miciav/unimib-cloudlab/portal:v$version" || status=$?
           case $status in
             0) echo "v$version is already published; only latest and sha tags change"; echo "tag=" >> "$GITHUB_OUTPUT" ;;
             1) echo "tag=v$version" >> "$GITHUB_OUTPUT" ;;
@@ -275,3 +275,14 @@ jobs:
             ${{ steps.version.outputs.tag && format('ghcr.io/miciav/unimib-cloudlab/portal:{0}', steps.version.outputs.tag) || '' }}
           cache-from: type=gha,scope=images
           cache-to: type=gha,scope=images,mode=max
+      # The instance images are checked above; students also pull these four anonymously.
+      - name: Check anonymous pull of the course images
+        run: |
+          status=0
+          for name in cloud lab nfs portal; do
+            if ! DOCKER_CONFIG="$(mktemp -d)" docker manifest inspect "ghcr.io/miciav/unimib-cloudlab/$name:sha-${{ github.sha }}" >/dev/null; then
+              echo "::error::ghcr.io/miciav/unimib-cloudlab/$name is not publicly pullable; make the package public, then re-run this job"
+              status=1
+            fi
+          done
+          exit $status
