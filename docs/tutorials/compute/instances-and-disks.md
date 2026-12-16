@@ -28,7 +28,7 @@ Ubuntu. Choose an image with `--image debian-12`. The Ubuntu image is published 
 the cloud images and downloaded on the first create, which therefore takes longer
 (`docker compose logs cloud` shows the download); `UBUNTU_IMAGE` in `.env` selects
 another build. Compose does not pull it: after updating the lab, refresh it with
-`docker pull ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:26.04` (`podman pull`
+`docker pull ghcr.io/miciav/unimib-cloudlab/instance-ubuntu:26.04` (`podman pull`
 on Podman). Existing instances keep the image they were created from. Each instance gets its own SSH key, stored in the cloud data
 directory and never shown in `cloud instances describe`; `cloud instances ssh`
 connects from the cloud container and verifies the instance host key. Use
@@ -96,7 +96,7 @@ With rootless Podman, use the [QEMU disk console exercise](../../podman-rootless
 
 On rootful Docker, a student can create a blank disk and attach it to a running
 instance. Use instances created with this release. Each disk is a sparse file
-in the Docker volume `minikube-cloud-lab-disks`. Its capacity is independent of
+in the Docker volume `unimib-cloudlab-disks`. Its capacity is independent of
 the Kubernetes PVC budget. A write consumes real space on the Docker host.
 
 With two running instances named `vm1` and `vm2`, run:

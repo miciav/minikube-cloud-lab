@@ -39,12 +39,12 @@ guest "$a" sudo touch "/mnt/$id"
 must_reject 'mounted' disks detach "$id" --instance "$a"
 must_reject 'attached' disks delete "$id"
 guest "$a" sudo umount /mnt
-guest "$a" sudo systemd-run --unit=mcl-disk-reader /bin/sh -c "'exec 8<$dev; touch /run/mcl-reader-ready; exec sleep 60'"
-for _ in {1..10}; do if guest "$a" test -e /run/mcl-reader-ready; then break; fi; sleep 1; done
-guest "$a" test -e /run/mcl-reader-ready
+guest "$a" sudo systemd-run --unit=cloudlab-disk-reader /bin/sh -c "'exec 8<$dev; touch /run/cloudlab-reader-ready; exec sleep 60'"
+for _ in {1..10}; do if guest "$a" test -e /run/cloudlab-reader-ready; then break; fi; sleep 1; done
+guest "$a" test -e /run/cloudlab-reader-ready
 must_reject 'busy' disks detach "$id" --instance "$a"
 guest "$a" test -b "$dev"
-guest "$a" sudo systemctl stop mcl-disk-reader
+guest "$a" sudo systemctl stop cloudlab-disk-reader
 cloud instances stop "$a"
 cloud instances start "$a"
 guest "$a" sudo mount "$dev" /mnt

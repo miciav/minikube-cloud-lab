@@ -8,7 +8,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra/nfs"
+	"github.com/miciav/unimib-cloudlab/internal/infra/nfs"
 )
 
 func main() {

@@ -7,7 +7,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"github.com/miciav/minikube-cloud-lab/internal/api"
+	"github.com/miciav/unimib-cloudlab/internal/api"
 )
 
 func TestInstanceCloudInitAndDrift(t *testing.T) {

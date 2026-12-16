@@ -135,9 +135,30 @@ valid `VERSION`, nothing is removed and Compose falls back to the `latest` image
 fails right after an update, the release may still be publishing: retry a few minutes later.
 Image variables in `.env` or the environment, such as `CLOUD_IMAGE`, override the release.
 
+### Upgrading from minikube-cloud-lab
+
+Releases up to 2026.12.03 were named minikube-cloud-lab and used the `mcl` prefix. Later
+releases neither read nor migrate their state. With the old checkout, delete clusters,
+instances and instance groups, then run `lab down` to erase its data. Run the cleanup below
+once, before starting the new release: it removes what the old lab left behind with the
+runtime the class used, including images it built or pulled.
+
+```sh
+RUNTIME=docker   # or podman
+for c in $($RUNTIME ps -a --format '{{.Names}}' | grep -E '^(minikube-cloud-lab|mcl)[-_]'); do $RUNTIME rm -f "$c"; done
+for v in $($RUNTIME volume ls -q | grep -E '^(minikube-cloud-lab|mcl)[-_]'); do $RUNTIME volume rm "$v"; done
+for n in $($RUNTIME network ls --format '{{.Name}}' | grep -E '^(minikube-cloud-lab|mcl)[-_]|^minikube-cloud-lab$'); do $RUNTIME network rm "$n"; done
+for i in $($RUNTIME images --format '{{.Repository}}:{{.Tag}}' | grep -E '(^|/)minikube-cloud-lab/'); do $RUNTIME image rm "$i"; done
+rm -rf ~/.minikube-cloud-lab
+```
+
+Then clone `https://github.com/miciav/unimib-cloudlab.git` into a new directory and delete the
+old checkout. Compose names containers and volumes after the checkout directory, so a new lab
+started from a directory still called `minikube-cloud-lab` would match this cleanup.
+
 ## State and reset
 
-Compose mounts `~/.minikube-cloud-lab` at `/data` and `~/.kube` at `/kube`.
+Compose mounts `~/.unimib-cloudlab` at `/data` and `~/.kube` at `/kube`.
 `state.json` stores clusters, machines, and operations; `minikube/` contains the
 isolated backend state. The service does not use your personal minikube profile.
 After a restart, it marks interrupted operations as ERROR and reconciles machines.
@@ -155,7 +176,7 @@ Docker resources. Then, to clear the operation history as well:
 
 ```sh
 docker compose down
-rm -rf "$HOME/.minikube-cloud-lab"
+rm -rf "$HOME/.unimib-cloudlab"
 ```
 
 The reset keeps the registries volume. Data of a registry you did not delete stays there and reappears, under new credentials, in a new registry with the same name. To erase it too, use `labcompose down -v`, which also removes the other named volumes.
@@ -202,13 +223,13 @@ uses it; the cloud does not automatically delete historical orphan volumes.
 ## Personal images
 
 `cloud images create` stores each personal image in the local container runtime: an image plus a volume holding a copy of `/var`. Each clone launched from it receives another copy, so disk usage grows with the size of `/var` and with the number of instances. The cloud allows at most 8 personal images. `docker image prune -a` or `docker volume prune` (`podman` on Podman) can remove them behind the cloud's back; the next start then marks the image `ERROR`. Delete it with `cloud images delete NAME`, never with the runtime, and capture it again. See the [golden images tutorial](tutorials/compute/golden-images.md).
-Downgrading the cloud to a version without personal images drops the image catalog from the state on its first save and orphans the `localhost/minikube-cloud-lab/image-*` images and `mcl-image-*-var` volumes. Delete personal images through the cloud before downgrading.
+Downgrading the cloud to a version without personal images drops the image catalog from the state on its first save and orphans the `localhost/unimib-cloudlab/image-*` images and `cloudlab-image-*-var` volumes. Delete personal images through the cloud before downgrading.
 
 ## Container registries
 
 Each registry is a small container on the lab network, reachable as `NAME.registry:5000` from instances and cluster nodes, and serves plain HTTP only (no TLS): keep it to course images on a trusted host. A registry lives with the cloud: stopping the cloud removes its registry containers, and starting it recreates every registry on its existing data. While the cloud is down, pulls fail and the kubelet retries. Startup removes every registry container and recreates only the registries recorded in `state.json`. A registry without a record, for example after a restored `state.json`, keeps its data in the registries volume until `labcompose down -v`; creating a registry with the same name brings that data back under new credentials.
 
-Registry data lives in the `minikube-cloud-lab-registries` volume (`minikube-cloud-lab-rootless-registries` on Podman). `labcompose down` keeps it; `labcompose down -v` deletes all registry data. On rootful Docker `state.json` survives in `~/.minikube-cloud-lab`, so the registries come back empty with the same names and credentials. On rootless Podman the cloud state is itself a named volume that `down -v` removes, so the registries are gone entirely. Downgrading the cloud to a version without registries drops them from the state on its first save; delete registries through the cloud before downgrading. On rootful Docker each registry mounts its directory as a volume subpath, which needs Docker Engine 26 (API 1.45) or later, like instance data disks.
+Registry data lives in the `unimib-cloudlab-registries` volume (`unimib-cloudlab-rootless-registries` on Podman). `labcompose down` keeps it; `labcompose down -v` deletes all registry data. On rootful Docker `state.json` survives in `~/.unimib-cloudlab`, so the registries come back empty with the same names and credentials. On rootless Podman the cloud state is itself a named volume that `down -v` removes, so the registries are gone entirely. Downgrading the cloud to a version without registries drops them from the state on its first save; delete registries through the cloud before downgrading. On rootful Docker each registry mounts its directory as a volume subpath, which needs Docker Engine 26 (API 1.45) or later, like instance data disks.
 
 Docker-runtime nodes trust the whole lab subnet for HTTP pulls, but only in clusters created after this feature, including nodes added to them later: delete and recreate older clusters, whose pulls otherwise fail with `http: server gave HTTP response to HTTPS client`. Clusters on rootless Podman run containerd, which the cloud configures with one entry per registry on every node, existing nodes included, so older clusters need no recreation there; that path is not verified in CI. Instances are not nodes: students add the subnet to `insecure-registries` in the instance's `/etc/docker/daemon.json`, as the [registry tutorial](tutorials/compute/container-registry.md) shows.
 
@@ -239,7 +260,7 @@ restart NFS afterward with `docker compose restart nfs`. Keep backups; do not us
 
 ## Course service state
 
-Each managed service owns a separate Compose project and one named volume. Its private bootstrap settings live under `~/.minikube-cloud-lab/services/<runtime>/<project>-<module>/`. Preserve the volume and this directory together when moving a lab. Reuse the installed PostgreSQL major version when restoring its volume. The core project's Compose shutdown and cluster deletion leave these service projects independent. To release resources use `lab uninstall NAME`; use `lab status NAME` to see retained data.
+Each managed service owns a separate Compose project and one named volume. Its private bootstrap settings live under `~/.unimib-cloudlab/services/<runtime>/<project>-<module>/`. Preserve the volume and this directory together when moving a lab. Reuse the installed PostgreSQL major version when restoring its volume. The core project's Compose shutdown and cluster deletion leave these service projects independent. To release resources use `lab uninstall NAME`; use `lab status NAME` to see retained data.
 
 For diagnostics inspect the service container with the runtime's logs command. Filter container inventory by the `com.docker.compose.project` label. A failed first install can be retried after resolving image, port or filesystem errors. Keep the existing volume when credentials are missing and restore the matching private configuration.
 
@@ -247,6 +268,6 @@ For diagnostics inspect the service container with the runtime's logs command. F
 
 The cloud meters fictitious costs: `lab-small` 0.10 EUR per hour, `lab-medium` 0.40 EUR per hour, and storage 0.10 EUR per GiB per month (730 hours). Cluster machines (including the control plane) accrue from creation until removal. Instances accrue except while `STOPPED`; their root disk is free. Kubernetes volumes (bound or retained) and data disks accrue storage for their size until deleted. Managed services, load balancers and Pods are not billed.
 
-The ledger is `usage.json` in `CLOUD_BILLING_DIR`. Compose sets it to `/data/billing`, on the `minikube-cloud-lab-billing` volume (`minikube-cloud-lab-rootless-billing` with Podman). `docker compose down` keeps it and time keeps accruing for running resources. `labcompose down -v` removes the volume, so the count restarts from zero; resources that survive start accruing again from the reset. A corrupt ledger is replaced by a fresh one. The meter never limits or blocks anything.
+The ledger is `usage.json` in `CLOUD_BILLING_DIR`. Compose sets it to `/data/billing`, on the `unimib-cloudlab-billing` volume (`unimib-cloudlab-rootless-billing` with Podman). `docker compose down` keeps it and time keeps accruing for running resources. `labcompose down -v` removes the volume, so the count restarts from zero; resources that survive start accruing again from the reset. A corrupt ledger is replaced by a fresh one. The meter never limits or blocks anything.
 
 `cloud billing` and `GET /v1/billing?since=` read it. The CLI and portal show costs with six decimals and mark each resource `accruing` (Accruing) while billed or `ended` (Ended) otherwise. `since` is a Go duration (`30m`) or an RFC3339 time; future, negative or unparsable values return 400, and a time before the reset is clamped to the reset.

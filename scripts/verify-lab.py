@@ -247,9 +247,9 @@ class Verification:
                     "ps",
                     "-aq",
                     "--filter",
-                    "label=minikube-cloud-lab.service-proxy=true",
+                    "label=unimib-cloudlab.service-proxy=true",
                     "--filter",
-                    "label=minikube-cloud-lab.cluster=" + self.cluster,
+                    "label=unimib-cloudlab.cluster=" + self.cluster,
                 ]
             )
             require(not relays, "Test service relay containers remain")
@@ -587,11 +587,11 @@ class Verification:
                             "ps",
                             "-aq",
                             "--filter",
-                            "label=minikube-cloud-lab.service-proxy=true",
+                            "label=unimib-cloudlab.service-proxy=true",
                             "--filter",
-                            "label=minikube-cloud-lab.cluster=" + self.cluster,
+                            "label=unimib-cloudlab.cluster=" + self.cluster,
                             "--filter",
-                            "label=minikube-cloud-lab.service-uid=" + uid,
+                            "label=unimib-cloudlab.service-uid=" + uid,
                         ]
                     )
                 ),
@@ -655,19 +655,19 @@ class Verification:
         require("Hello from Docker!" in ssh("sudo", "docker", "run", "--rm", "hello-world", timeout=600), "Nested Docker did not run hello-world")
         ssh("bash", "-c", f"'</dev/tcp/{peer}/22'")
         ssh("curl", "-fsS", "-o", "/dev/null", "https://deb.debian.org")
-        ssh("sh", "-c", "'echo persisted > ~/mcl-verify'")
+        ssh("sh", "-c", "'echo persisted > ~/cloudlab-verify'")
         for name in names:
             self.cloud("instances", "stop", name, timeout=300)
             self.cloud("instances", "start", name, timeout=300)
-        require(ssh("cat", "~/mcl-verify") == "persisted", "File in /home lost across stop/start")
+        require(ssh("cat", "~/cloudlab-verify") == "persisted", "File in /home lost across stop/start")
         # The default image must come back with SSH and its enabled services.
         ssh_on(second, "curl", "-fsS", "-o", "/dev/null", "http://localhost")
         for name in names:
             self.cloud("instances", "delete", name, timeout=300)
             self.created_instances.remove(name)
-            left = self.run([self.args.runtime, "ps", "-aq", "--filter", "label=minikube-cloud-lab.instance=" + name])
+            left = self.run([self.args.runtime, "ps", "-aq", "--filter", "label=unimib-cloudlab.instance=" + name])
             require(not left, f"Instance container {name} left behind")
-            volumes = self.run([self.args.runtime, "volume", "ls", "-q", "--filter", "label=minikube-cloud-lab.instance=" + name])
+            volumes = self.run([self.args.runtime, "volume", "ls", "-q", "--filter", "label=unimib-cloudlab.instance=" + name])
             require(not volumes, f"Instance volume {name} left behind")
 
     def diagnostics(self):

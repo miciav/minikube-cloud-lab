@@ -2,7 +2,7 @@
 # Exercise a blank file-backed block device in two disposable guest containers.
 set -euo pipefail
 
-image=${UBUNTU_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:26.04}
+image=${UBUNTU_IMAGE:-ghcr.io/miciav/unimib-cloudlab/instance-ubuntu:26.04}
 engine=$(docker info --format '{{.OSType}} {{json .SecurityOptions}}')
 if [[ $engine != linux* || $engine == *rootless* || $engine == *userns* ]]; then
     echo "This probe requires rootful Linux Docker without user namespace remapping." >&2

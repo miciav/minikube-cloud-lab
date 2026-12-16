@@ -9,11 +9,11 @@ set -euo pipefail
 mkdir -p "$TEST_ARTIFACT_DIR"
 namespace_file="$TEST_ARTIFACT_DIR/exposure-namespace"
 if [[ $1 != prepare && $1 != deleted ]]; then namespace=$(cat "$namespace_file"); fi
-services=(mcl-test-node mcl-test-lb-one mcl-test-lb-two)
+services=(cloudlab-test-node cloudlab-test-lb-one cloudlab-test-lb-two)
 relay_ids() {
-    docker ps -aq --filter label=minikube-cloud-lab.service-proxy=true \
-        --filter "label=minikube-cloud-lab.cluster=$TEST_CLUSTER" \
-        --filter "label=minikube-cloud-lab.network=$TEST_NETWORK"
+    docker ps -aq --filter label=unimib-cloudlab.service-proxy=true \
+        --filter "label=unimib-cloudlab.cluster=$TEST_CLUSTER" \
+        --filter "label=unimib-cloudlab.network=$TEST_NETWORK"
 }
 # wait_for DESCRIPTION PREDICATE: retry for two minutes, then fail naming what never happened.
 wait_for() {
@@ -27,7 +27,7 @@ wait_for() {
 }
 old_relay_gone() {
     local ids
-    ids=$(docker ps -aq --filter "label=minikube-cloud-lab.service-uid=$old_uid" --filter "label=minikube-cloud-lab.network=$TEST_NETWORK") && [[ -z $ids ]]
+    ids=$(docker ps -aq --filter "label=unimib-cloudlab.service-uid=$old_uid" --filter "label=unimib-cloudlab.network=$TEST_NETWORK") && [[ -z $ids ]]
 }
 # pin_node_port SERVICE PORT: a NodePort freed by a just-deleted Service can stay allocated for a few
 # seconds, so retry only that error, for up to a minute.
@@ -44,8 +44,8 @@ pin_node_port() {
     echo "$out" >&2
     return 1
 }
-lb_two_rebound() { kubectl -n "$namespace" get service mcl-test-lb-two -o json | jq -e '.metadata.annotations["cloudlab.unimib.it/host-endpoints"] | fromjson | .[0].hostPort == 30081' > /dev/null; }
-conflict_reported() { kubectl -n "$namespace" get service mcl-test-conflict -o json | jq -e '.metadata.annotations | .["cloudlab.unimib.it/exposure-error"] != null and .["cloudlab.unimib.it/host-endpoints"] == null' > /dev/null; }
+lb_two_rebound() { kubectl -n "$namespace" get service cloudlab-test-lb-two -o json | jq -e '.metadata.annotations["cloudlab.unimib.it/host-endpoints"] | fromjson | .[0].hostPort == 30081' > /dev/null; }
+conflict_reported() { kubectl -n "$namespace" get service cloudlab-test-conflict -o json | jq -e '.metadata.annotations | .["cloudlab.unimib.it/exposure-error"] != null and .["cloudlab.unimib.it/host-endpoints"] == null' > /dev/null; }
 baseline_restored() { relay_ids | sort > "$TEST_ARTIFACT_DIR/current.ids" && cmp -s "$TEST_ARTIFACT_DIR/baseline.ids" "$TEST_ARTIFACT_DIR/current.ids"; }
 wait_endpoint() {
     local name=$1
@@ -62,7 +62,7 @@ check_http() {
     wait_endpoint "$name"
     port=$(kubectl -n "$namespace" get service "$name" -o json | jq -r '.metadata.annotations["cloudlab.unimib.it/host-endpoints"] | fromjson | .[0].hostPort')
     curl --retry 10 --retry-connrefused --retry-delay 1 --max-time 15 -fsS "http://127.0.0.1:$port" | grep -F 'Welcome to nginx' > /dev/null
-    if [[ "$name" == mcl-test-lb-* ]]; then
+    if [[ "$name" == cloudlab-test-lb-* ]]; then
         ip=$(kubectl -n "$namespace" get service "$name" -o jsonpath='{.status.loadBalancer.ingress[0].ip}')
         docker exec "$TEST_CLOUD_CONTAINER" curl --retry 10 --retry-connrefused --max-time 15 -fsS "http://$ip:80" | grep -F 'Welcome to nginx' > /dev/null
     fi
@@ -89,10 +89,10 @@ YAML
         kubectl -n "$namespace" rollout status deployment/web --timeout=3m
         for name in "${services[@]}"; do
             kind=LoadBalancer
-            if [[ "$name" == mcl-test-node ]]; then kind=NodePort; fi
+            if [[ "$name" == cloudlab-test-node ]]; then kind=NodePort; fi
             kubectl -n "$namespace" expose deployment web --name="$name" --type="$kind" --port=80 --target-port=80
         done
-        pin_node_port mcl-test-node 30080
+        pin_node_port cloudlab-test-node 30080
         for name in "${services[@]}"; do check_http "$name"; done
         ids=$(relay_ids)
         docker inspect $ids > "$TEST_ARTIFACT_DIR/relays.json"
@@ -126,27 +126,27 @@ PY
         echo 'Relay IDs and endpoints survived cloud restart/capacity changes'
         ;;
     mutate-cleanup)
-        old_uid=$(kubectl -n "$namespace" get service mcl-test-node -o jsonpath='{.metadata.uid}')
-        kubectl -n "$namespace" delete service mcl-test-node
+        old_uid=$(kubectl -n "$namespace" get service cloudlab-test-node -o jsonpath='{.metadata.uid}')
+        kubectl -n "$namespace" delete service cloudlab-test-node
         wait_for "relay of deleted NodePort Service removed" old_relay_gone
-        kubectl -n "$namespace" expose deployment web --name=mcl-test-node --type=NodePort --port=80 --target-port=80
-        pin_node_port mcl-test-node 30080
-        check_http mcl-test-node
-        test "$(kubectl -n "$namespace" get service mcl-test-node -o jsonpath='{.metadata.uid}')" != "$old_uid"
-        kubectl -n "$namespace" patch service mcl-test-lb-two --type=merge -p='{"spec":{"type":"NodePort","ports":[{"name":"http","port":8081,"targetPort":80,"nodePort":30081,"protocol":"TCP"}]}}'
+        kubectl -n "$namespace" expose deployment web --name=cloudlab-test-node --type=NodePort --port=80 --target-port=80
+        pin_node_port cloudlab-test-node 30080
+        check_http cloudlab-test-node
+        test "$(kubectl -n "$namespace" get service cloudlab-test-node -o jsonpath='{.metadata.uid}')" != "$old_uid"
+        kubectl -n "$namespace" patch service cloudlab-test-lb-two --type=merge -p='{"spec":{"type":"NodePort","ports":[{"name":"http","port":8081,"targetPort":80,"nodePort":30081,"protocol":"TCP"}]}}'
         wait_for "LoadBalancer converted to NodePort 30081" lb_two_rebound
         curl --retry 10 --retry-connrefused --max-time 15 -fsS http://127.0.0.1:30081 | grep -F 'Welcome to nginx' > /dev/null
         image=$(docker inspect "$TEST_CLOUD_CONTAINER" --format '{{.Image}}')
         blocker=$(docker run -d --entrypoint cloud -p 127.0.0.1:30090:30090 "$image" service-proxy --config-json '[{"listenPort":30090,"target":"127.0.0.1:1"}]')
         trap 'docker rm -f "$blocker" > /dev/null' EXIT
-        kubectl -n "$namespace" expose deployment web --name=mcl-test-conflict --type=NodePort --port=80 --target-port=80
-        kubectl -n "$namespace" patch service mcl-test-conflict --type=json -p='[{"op":"replace","path":"/spec/ports/0/nodePort","value":30090}]'
+        kubectl -n "$namespace" expose deployment web --name=cloudlab-test-conflict --type=NodePort --port=80 --target-port=80
+        kubectl -n "$namespace" patch service cloudlab-test-conflict --type=json -p='[{"op":"replace","path":"/spec/ports/0/nodePort","value":30090}]'
         wait_for "occupied NodePort reported as exposure error" conflict_reported
-        kubectl -n "$namespace" get service mcl-test-conflict -o json | jq -e '.metadata.annotations["cloudlab.unimib.it/exposure-error"] | test("port|bind";"i")'
+        kubectl -n "$namespace" get service cloudlab-test-conflict -o json | jq -e '.metadata.annotations["cloudlab.unimib.it/exposure-error"] | test("port|bind";"i")'
         docker rm -f "$blocker" > /dev/null
         trap - EXIT
-        check_http mcl-test-conflict
-        kubectl -n "$namespace" delete service "${services[@]}" mcl-test-conflict
+        check_http cloudlab-test-conflict
+        kubectl -n "$namespace" delete service "${services[@]}" cloudlab-test-conflict
         wait_for "pre-existing relays restored" baseline_restored
         kubectl delete namespace "$namespace"
         echo 'UID replacement, port/type changes, occupied NodePort recovery and Service cleanup PASS'

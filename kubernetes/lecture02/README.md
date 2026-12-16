@@ -6,7 +6,7 @@ it is not an exercise namespace. No Namespace manifests are needed.
 
 ## Setup and working directory
 
-Use the existing [minikube-cloud-lab](https://github.com/miciav/minikube-cloud-lab)
+Use the existing [unimib-cloudlab](https://github.com/miciav/unimib-cloudlab)
 checkout with Docker Desktop / Docker Engine and Compose v2. Cross-worker
 networking and drain require a control plane plus two workers. Start exercises
 1–4 with one node and add the two workers immediately before exercise 5.
@@ -73,10 +73,10 @@ the current machine type. Three lab-medium nodes have aggregate limits of
 If `cloud clusters resize --help` is unavailable, return to the project root.
 Select a published cloud image containing resize in `.env`, pull it with
 `docker compose pull cloud`, and run `docker compose up -d --no-deps cloud`.
-The default image is `ghcr.io/miciav/minikube-cloud-lab/cloud:latest`. Verify
+The default image is `ghcr.io/miciav/unimib-cloudlab/cloud:latest`. Verify
 `cloud clusters resize --help` before continuing. To build an updated checkout
-locally instead, run `docker build --target cloud -t minikube-cloud-lab/cloud:dev .`,
-set `CLOUD_IMAGE=minikube-cloud-lab/cloud:dev` in `.env`, and recreate only cloud.
+locally instead, run `docker build --target cloud -t unimib-cloudlab/cloud:dev .`,
+set `CLOUD_IMAGE=unimib-cloudlab/cloud:dev` in `.env`, and recreate only cloud.
 
 Checkpoint: three Ready nodes, including two workers. Continue with exercise 5.
 Keep these workers for cross-worker networking and the later drain exercise;

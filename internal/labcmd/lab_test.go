@@ -28,7 +28,7 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	clientapi "k8s.io/client-go/tools/clientcmd/api"
 
-	"github.com/miciav/minikube-cloud-lab/lab/manifests"
+	"github.com/miciav/unimib-cloudlab/lab/manifests"
 )
 
 // The stock dynamic tracker cannot create objects through server-side apply.

@@ -8,7 +8,7 @@ The [README](README.md) lists the course materials. See the [development guide](
 - `make verify` checks pre-commit hooks, modules, vulnerabilities against exact triage entries, coverage (≥90%) and races.
 - `make integration` exercises the real minikube lifecycle without a minikube executable on PATH.
 - `make build` builds both commands.
-- `make images` builds local `minikube-cloud-lab/{cloud,lab}:dev` images.
+- `make images` builds local `unimib-cloudlab/{cloud,lab}:dev` images.
 - `go test -tags docker . -run TestComposeConfiguration -v` checks the Compose configuration.
 
 Live tests require Docker with at least 6 CPUs and 6 GiB available. On macOS and Linux, use Compose with a dedicated bridge and localhost ports. Students run the cloud and lab commands through Compose.

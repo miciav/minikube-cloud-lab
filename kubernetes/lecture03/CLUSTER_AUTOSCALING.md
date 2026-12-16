@@ -137,7 +137,7 @@ The first November 11 run used the project helpers. It started with one node, ob
 - Who maintains them? The Deployment controller.
 - Who assigns Pods to nodes? The scheduler.
 - Who requests capacity from the provider? Cluster Autoscaler.
-- Who creates and removes machines? The minikube-cloud-lab provider.
+- Who creates and removes machines? The unimib-cloudlab provider.
 - Why can Pods be Pending at low measured CPU usage? The scheduler accounts for requests, including capacity already committed to other Pods.
 
 The optional ten-replica variant in the project tutorial was outside this exercise and was not tested. [Kubernetes node autoscaling](https://kubernetes.io/docs/concepts/cluster-administration/node-autoscaling/).

@@ -13,7 +13,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	kfake "k8s.io/client-go/kubernetes/fake"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra/fake"
+	"github.com/miciav/unimib-cloudlab/internal/infra/fake"
 )
 
 type flakyStorage struct{ fail bool }

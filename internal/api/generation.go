@@ -5,7 +5,7 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
 )
 
 // A single strong ETag protects portal actions; absent If-Match keeps existing CLI behavior.

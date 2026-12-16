@@ -13,7 +13,7 @@ import (
 	"testing/synctest"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
 )
 
 func TestInstanceAutoscalingCommands(t *testing.T) {

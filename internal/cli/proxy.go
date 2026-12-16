@@ -7,7 +7,7 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/miciav/minikube-cloud-lab/internal/serviceexposure"
+	"github.com/miciav/unimib-cloudlab/internal/serviceexposure"
 )
 
 func proxyCommand() *cobra.Command {

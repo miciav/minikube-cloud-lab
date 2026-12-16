@@ -29,16 +29,16 @@ import (
 	"k8s.io/apimachinery/pkg/util/wait"
 	"k8s.io/minikube/pkg/drivers/kic"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
-	"github.com/miciav/minikube-cloud-lab/internal/serviceexposure"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/serviceexposure"
 )
 
 const (
-	instancePrefix     = "mcl-vm-"
-	instanceGroupLabel = "minikube-cloud-lab.instance-group"
-	instanceLabel      = "minikube-cloud-lab.instance"
-	instanceNetLabel   = "minikube-cloud-lab.network"
-	instanceIPLabel    = "minikube-cloud-lab.ip"
+	instancePrefix     = "cloudlab-vm-"
+	instanceGroupLabel = "unimib-cloudlab.instance-group"
+	instanceLabel      = "unimib-cloudlab.instance"
+	instanceNetLabel   = "unimib-cloudlab.network"
+	instanceIPLabel    = "unimib-cloudlab.ip"
 	instancePIDs       = 4096
 )
 
@@ -131,7 +131,7 @@ chown "$SSH_USER:" "/home/$SSH_USER/.ssh/authorized_keys" && chmod 600 "/home/$S
 func instanceRootless() bool { return os.Getenv("CLOUD_ROOTLESS") == "true" }
 
 // defaultUbuntuImage is published by CI next to the cloud images.
-const defaultUbuntuImage = "ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:26.04"
+const defaultUbuntuImage = "ghcr.io/miciav/unimib-cloudlab/instance-ubuntu:26.04"
 
 // instanceImageRef maps a catalog name to an image; kicbase images come through minikube's cache.
 func instanceImageRef(spec infra.InstanceSpec) (ref string, kicbase bool, err error) {
@@ -144,7 +144,7 @@ func instanceImageRef(spec infra.InstanceSpec) (ref string, kicbase bool, err er
 			if ref := os.Getenv("CLOUD_DEBIAN_IMAGE"); ref != "" {
 				return ref, false, nil
 			}
-			return "ghcr.io/miciav/minikube-cloud-lab/instance-debian:12", false, nil
+			return "ghcr.io/miciav/unimib-cloudlab/instance-debian:12", false, nil
 		}
 		return kic.BaseImage, true, nil
 	case "ubuntu-26.04":
@@ -223,7 +223,7 @@ func (i *Infra) instanceContainers(ctx context.Context, client *dockerclient.Cli
 	args := filters.NewArgs(filters.Arg("label", instanceLabel), filters.Arg("label", instanceNetLabel+"="+i.network))
 	rows, err := client.ContainerList(ctx, container.ListOptions{All: true, Filters: args})
 	// Image helpers inherit the source's instance label from its committed image; only
-	// mcl-vm-<label> is the instance.
+	// cloudlab-vm-<label> is the instance.
 	return slices.DeleteFunc(rows, func(c container.Summary) bool {
 		return !slices.ContainsFunc(c.Names, func(n string) bool { return strings.TrimPrefix(n, "/") == instancePrefix+c.Labels[instanceLabel] })
 	}), err
@@ -319,7 +319,7 @@ func (i *Infra) mountDiskSlot(host *container.HostConfig, name string) error {
 		if len(entries) != 0 {
 			return fmt.Errorf("disk attachments remain for %s", name)
 		}
-		host.Mounts = append(host.Mounts, mount.Mount{Type: mount.TypeVolume, Source: diskVolume, Target: "/var/lib/mcl-disk-images", VolumeOptions: &mount.VolumeOptions{Subpath: slot, NoCopy: true}})
+		host.Mounts = append(host.Mounts, mount.Mount{Type: mount.TypeVolume, Source: diskVolume, Target: "/var/lib/cloudlab-disk-images", VolumeOptions: &mount.VolumeOptions{Subpath: slot, NoCopy: true}})
 	}
 	return nil
 }
@@ -338,10 +338,10 @@ func seedCloudInit(ctx context.Context, client *dockerclient.Client, id string, 
 	var archive bytes.Buffer
 	writer := tar.NewWriter(&archive)
 	for path, value := range map[string]string{
-		"mcl-seed/meta-data":     "instance-id: " + id + "\nlocal-hostname: " + spec.Name + "\n",
-		"mcl-seed/user-data":     spec.UserData,
-		"ds-identify.cfg":        "policy: enabled\n",
-		"cloud.cfg.d/99-mcl.cfg": "datasource_list: [NoCloud]\ndatasource:\n  NoCloud:\n    seedfrom: file:///etc/cloud/mcl-seed/\nnetwork: {config: disabled}\npreserve_hostname: true\n",
+		"cloudlab-seed/meta-data":     "instance-id: " + id + "\nlocal-hostname: " + spec.Name + "\n",
+		"cloudlab-seed/user-data":     spec.UserData,
+		"ds-identify.cfg":             "policy: enabled\n",
+		"cloud.cfg.d/99-cloudlab.cfg": "datasource_list: [NoCloud]\ndatasource:\n  NoCloud:\n    seedfrom: file:///etc/cloud/cloudlab-seed/\nnetwork: {config: disabled}\npreserve_hostname: true\n",
 	} {
 		if err := writer.WriteHeader(&tar.Header{Name: path, Mode: 0o600, Size: int64(len(value))}); err != nil {
 			return err

@@ -16,7 +16,7 @@ import (
 
 	"golang.org/x/sys/unix"
 
-	"github.com/miciav/minikube-cloud-lab/internal/atomicfile"
+	"github.com/miciav/unimib-cloudlab/internal/atomicfile"
 )
 
 type image struct {

@@ -1,10 +1,10 @@
-module github.com/miciav/minikube-cloud-lab/tools/tofu-provider
+module github.com/miciav/unimib-cloudlab/tools/tofu-provider
 
 go 1.27.3
 
 require (
 	github.com/hashicorp/terraform-plugin-sdk/v2 v2.40.0
-	github.com/miciav/minikube-cloud-lab v0.0.0
+	github.com/miciav/unimib-cloudlab v0.0.0
 )
 
 require (
@@ -120,4 +120,4 @@ require (
 	sigs.k8s.io/yaml v1.6.0 // indirect
 )
 
-replace github.com/miciav/minikube-cloud-lab => ../..
+replace github.com/miciav/unimib-cloudlab => ../..

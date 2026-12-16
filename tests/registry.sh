@@ -32,7 +32,7 @@ wait_ready() { # restart the cloud and wait for its API
 }
 lists_hello() { cloud registries images "$registry" </dev/null | awk '$1 == "hello" && $2 == "v1" {found = 1} END {exit !found}'; }
 
-subnet=$(docker network inspect minikube-cloud-lab --format '{{(index .IPAM.Config 0).Subnet}}')
+subnet=$(docker network inspect unimib-cloudlab --format '{{(index .IPAM.Config 0).Subnet}}')
 registry_created=yes # before any check, so the trap deletes it
 cloud registries create "$registry" </dev/null | grep -Fx "Created registry $registry at $endpoint"
 cloud registries list </dev/null | awk -v n="$registry" -v e="$endpoint" '$1 == n && $2 == e {f = 1} END {exit !f}'
@@ -91,7 +91,7 @@ kubectl get pods -l app=hello -o json | jq -e '[.items[] | select(.status.phase 
 # A registry lives with the cloud: stopping the cloud removes its containers, so `down` can drop the
 # network, and recreating the cloud brings it back on the same data.
 docker compose stop cloud
-leftover=$(docker ps -aq --filter label=minikube-cloud-lab.registry)
+leftover=$(docker ps -aq --filter label=unimib-cloudlab.registry)
 if [[ -n $leftover ]]; then echo "registry containers outlived the cloud: $leftover" >&2; exit 1; fi
 docker compose up -d --force-recreate cloud
 wait_ready

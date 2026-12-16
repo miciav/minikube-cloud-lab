@@ -40,7 +40,7 @@ def main():
         compose = (["podman-compose"] if shutil.which("podman-compose") else [rt, "compose"])
         compose += ["-f", str(ROOT / "compose.rootless.yaml")]
     compose += ["--profile", a.module]
-    lockdir = Path.home() / ".minikube-cloud-lab"
+    lockdir = Path.home() / ".unimib-cloudlab"
     lockdir.mkdir(mode=0o700, exist_ok=True)
     with (lockdir / (rt + "-console.lock")).open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
@@ -63,7 +63,7 @@ def main():
             retained = volume in names
             if retained:
                 labels = json.loads(run(rt, "volume", "inspect", volume))[0]["Labels"] or {}
-                scope = os.environ.get("CLOUD_COURSE_PROJECT", "mcl")
+                scope = os.environ.get("CLOUD_COURSE_PROJECT", "cloudlab")
                 if labels.get("com.docker.compose.project") != project or labels.get("io.course.monitoring.scope") != scope:
                     raise ValueError("history volume ownership mismatch")
         if a.action == "purge":

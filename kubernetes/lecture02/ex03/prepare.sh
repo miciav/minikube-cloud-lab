@@ -1,4 +1,4 @@
-# Source from the minikube-cloud-lab checkout after scripts/configure.sh.
+# Source from the unimib-cloudlab checkout after scripts/configure.sh.
 # The provider's kubectl is a shell function, so do not run this as a new shell.
 lecture02_prepare_nodes() {
   local lecture02_workers lecture02_backend lecture02_frontend

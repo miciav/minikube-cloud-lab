@@ -99,7 +99,7 @@ func TestComposeConfiguration(t *testing.T) {
 		t.Fatalf("network/user: %+v", config.Services)
 	}
 	network := config.Networks["lab"]
-	if network.Name != "minikube-cloud-lab" || network.Driver != "bridge" || len(network.IPAM.Config) != 1 || network.IPAM.Config[0].Subnet != "172.30.0.0/23" || network.IPAM.Config[0].Gateway != "172.30.0.1" {
+	if network.Name != "unimib-cloudlab" || network.Driver != "bridge" || len(network.IPAM.Config) != 1 || network.IPAM.Config[0].Subnet != "172.30.0.0/23" || network.IPAM.Config[0].Gateway != "172.30.0.1" {
 		t.Fatalf("bridge IPAM: %+v", network)
 	}
 	if len(cloud.Networks) != 2 || cloud.Networks["lab"].IPv4Address != "172.30.0.254" || len(lab.Networks) != 0 {
@@ -108,7 +108,7 @@ func TestComposeConfiguration(t *testing.T) {
 	if cloud.Environment["CLOUD_UBUNTU_IMAGE"] != "example/ubuntu:test" || cloud.Environment["CLOUD_DEBIAN_IMAGE"] != "example/debian:test" {
 		t.Fatalf("instance image override ignored: %+v", cloud.Environment)
 	}
-	if cloud.Environment["CLOUD_DOCKER_NETWORK"] != "minikube-cloud-lab" || cloud.Environment["CLOUD_DOCKER_IP"] != "172.30.0.254" || lab.Environment["KUBECONFIG"] != "/data/minikube/kubeconfig" {
+	if cloud.Environment["CLOUD_DOCKER_NETWORK"] != "unimib-cloudlab" || cloud.Environment["CLOUD_DOCKER_IP"] != "172.30.0.254" || lab.Environment["KUBECONFIG"] != "/data/minikube/kubeconfig" {
 		t.Fatalf("endpoint configuration: cloud=%+v lab=%+v", cloud.Environment, lab.Environment)
 	}
 	if strings.Join(cloud.Command, " ") != "serve --data-dir /data --api 0.0.0.0:8080" || len(cloud.Ports) != 1 || cloud.Ports[0].HostIP != "127.0.0.1" || cloud.Ports[0].Target != 8080 || cloud.Ports[0].Published != "8080" || len(lab.Ports) != 0 {
@@ -123,7 +123,7 @@ func TestComposeConfiguration(t *testing.T) {
 	if len(lab.Profiles) != 1 || lab.Profiles[0] != "tools" {
 		t.Fatalf("tools profile: %+v", lab)
 	}
-	expected := map[string]string{"/data": "/tmp/cloud-lab-home/.minikube-cloud-lab", "/kube": "/tmp/cloud-lab-home/.kube", "/var/run/docker.sock": "/var/run/docker.sock", "/data/storage": "storage", "/data/instance-disks": "instance-disks", "/data/billing": "billing", "/data/registries": "registries"}
+	expected := map[string]string{"/data": "/tmp/cloud-lab-home/.unimib-cloudlab", "/kube": "/tmp/cloud-lab-home/.kube", "/var/run/docker.sock": "/var/run/docker.sock", "/data/storage": "storage", "/data/instance-disks": "instance-disks", "/data/billing": "billing", "/data/registries": "registries"}
 	if len(cloud.Volumes) != len(expected) {
 		t.Fatalf("cloud volumes: %+v", cloud.Volumes)
 	}
@@ -135,7 +135,7 @@ func TestComposeConfiguration(t *testing.T) {
 	if cloud.Environment["CLOUD_BILLING_DIR"] != "/data/billing" {
 		t.Fatalf("billing dir: %+v", cloud.Environment)
 	}
-	if len(lab.Volumes) != 1 || lab.Volumes[0].Target != "/data" || lab.Volumes[0].Source != "/tmp/cloud-lab-home/.minikube-cloud-lab" || !lab.Volumes[0].ReadOnly {
+	if len(lab.Volumes) != 1 || lab.Volumes[0].Target != "/data" || lab.Volumes[0].Source != "/tmp/cloud-lab-home/.unimib-cloudlab" || !lab.Volumes[0].ReadOnly {
 		t.Fatalf("lab volumes: %+v", lab.Volumes)
 	}
 }
@@ -213,7 +213,7 @@ func TestOptionalConsoleProfiles(t *testing.T) {
 			if e = json.Unmarshal(raw, &conf); e != nil {
 				t.Fatal(e)
 			}
-			billing := map[string]string{"compose.yaml": "minikube-cloud-lab-billing", "compose.rootless.yaml": "minikube-cloud-lab-rootless-billing"}[file]
+			billing := map[string]string{"compose.yaml": "unimib-cloudlab-billing", "compose.rootless.yaml": "unimib-cloudlab-rootless-billing"}[file]
 			cloud := conf.Services["cloud"]
 			mounted := false
 			for _, v := range cloud.Volumes {
@@ -222,7 +222,7 @@ func TestOptionalConsoleProfiles(t *testing.T) {
 			if cloud.Environment["CLOUD_BILLING_DIR"] != "/data/billing" || !mounted || conf.Volumes["billing"].Name != billing {
 				t.Fatalf("%s billing ledger: env=%v mounted=%v volume=%+v", file, cloud.Environment, mounted, conf.Volumes["billing"])
 			}
-			registries := map[string]string{"compose.yaml": "minikube-cloud-lab-registries", "compose.rootless.yaml": "minikube-cloud-lab-rootless-registries"}[file]
+			registries := map[string]string{"compose.yaml": "unimib-cloudlab-registries", "compose.rootless.yaml": "unimib-cloudlab-rootless-registries"}[file]
 			mounted = slices.ContainsFunc(cloud.Volumes, func(v struct{ Source, Target string }) bool {
 				return v.Target == "/data/registries" && v.Source == "registries"
 			})

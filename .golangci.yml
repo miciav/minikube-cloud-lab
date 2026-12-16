@@ -50,7 +50,7 @@ formatters:
   settings:
     goimports:
       local-prefixes:
-        - github.com/miciav/minikube-cloud-lab
+        - github.com/miciav/unimib-cloudlab
   exclusions:
     generated: strict
     paths:

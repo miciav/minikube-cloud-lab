@@ -50,7 +50,7 @@ group_ready() { [[ $(field "groups/$group" ready 2>/dev/null) == 1 ]]; }
 group_gone() { [[ $(curl -fsS "$base/v1/groups") != *"\"$group\""* ]]; }
 inner_ready() { [[ $(guest "$1" docker inspect -f '{{.State.Running}}' web 2>/dev/null) == true ]]; }
 ssh_as_docker() { # VM KEYFILE: SSH over the guest loopback with a given private key
-    "$runtime" exec -i "mcl-vm-$1" sh -eu -c '
+    "$runtime" exec -i "cloudlab-vm-$1" sh -eu -c '
         key=$(mktemp)
         trap '\''rm -f "$key"'\'' EXIT
         cat > "$key"
@@ -128,5 +128,5 @@ fi
 
 for vm in "$clone1" "$clone2"; do cloud instances delete "$vm"; done
 cloud images delete "$image" | grep -Fx "Deleted image $image"
-test -z "$("$runtime" volume ls -q --filter "name=mcl-image-$image-var")"
+test -z "$("$runtime" volume ls -q --filter "name=cloudlab-image-$image-var")"
 echo "PASS: golden image capture, clones with inner Docker data and fresh identity, guarded deletion"

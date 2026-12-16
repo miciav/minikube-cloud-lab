@@ -1,4 +1,4 @@
-module github.com/miciav/minikube-cloud-lab/tools/instance-autoscaler
+module github.com/miciav/unimib-cloudlab/tools/instance-autoscaler
 
 go 1.27.3
 

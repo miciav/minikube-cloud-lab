@@ -1,4 +1,6 @@
-# Minikube Cloud Lab
+# CloudLab
+
+CloudLab is a course cloud from the University of Milano-Bicocca, unrelated to the NSF CloudLab testbed (cloudlab.us).
 
 Students can watch a Pending Pod trigger a request for a new machine, follow that request in the cloud operation history, and see the machine join Kubernetes. A second exercise scales a group of standalone HTTP servers in response to traffic. The same local cloud also supports labs on networking, storage and operators.
 

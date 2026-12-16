@@ -11,8 +11,8 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/minikube/pkg/minikube/config"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
-	"github.com/miciav/minikube-cloud-lab/internal/serviceexposure"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/serviceexposure"
 )
 
 func (i *Infra) exposureClient(name string) (kubernetes.Interface, error) {

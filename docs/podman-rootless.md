@@ -13,7 +13,7 @@ bash scripts/multipass-rootless.sh
 ```
 
 The host needs Git and Multipass. The script creates a dedicated Ubuntu 26.04
-VM named `mcl-rootless-test` with 4 CPUs, 8 GiB of RAM and a 48 GiB virtual
+VM named `cloudlab-rootless-test` with 4 CPUs, 8 GiB of RAM and a 48 GiB virtual
 disk. It provisions Podman, Compose, kernel modules and cgroup delegation,
 then builds the cloud image from the indicated Git commit inside the VM.
 Commit local edits before running. The VM needs internet access to Ubuntu
@@ -28,7 +28,7 @@ checks. A nonzero exit indicates a failed or incomplete verification.
 
 Rerunning the command reuses the marked VM and its image cache. Specify
 `--vm NAME` for a separate environment. The script leaves the VM available
-for inspection. Stop it with `multipass stop mcl-rootless-test`.
+for inspection. Stop it with `multipass stop cloudlab-rootless-test`.
 For an isolated run use `--full --ephemeral --vm NAME` with an unused name.
 The script connects with a one-time SSH key and purges its guest on exit,
 including after a failed check.
@@ -123,7 +123,7 @@ Run the [course verification](course-verification.md) before distributing the VM
 From the checkout on the host, after provisioning the Multipass VM:
 
 ```sh
-multipass exec mcl-rootless-test -- bash -s < tests/rootless-block-device.sh
+multipass exec cloudlab-rootless-test -- bash -s < tests/rootless-block-device.sh
 ```
 
 The probe uses sudo in the dedicated VM to associate a fresh 64 MiB file with
@@ -169,7 +169,7 @@ cloud disks shell vm2 data
 
 Run `mount /dev/vda /mnt` and `cat /mnt/message`. The guest root filesystem is
 temporary; the disk image lives in the named Podman volume
-`minikube-cloud-lab-rootless-disks`. The emulated console is separate from the
+`unimib-cloudlab-rootless-disks`. The emulated console is separate from the
 instance's ordinary SSH shell and shares the instance's lifetime. Exit the
 console before stopping the instance, detaching the disk or deleting the owner.
 Only one console can open a disk at a time. The host-side shell command is

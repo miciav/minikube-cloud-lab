@@ -10,7 +10,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/atomicfile"
+	"github.com/miciav/unimib-cloudlab/internal/atomicfile"
 )
 
 // UsageEntry is one accrual interval of a billable resource; End is nil while it accrues.

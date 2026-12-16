@@ -148,7 +148,7 @@ func TestEnsureIngressComparesResolvedImage(t *testing.T) {
 		t.Fatal(err)
 	}
 	// Podman may echo the requested reference in another form; only the resolved ID matters.
-	f.objects["proxy-1"].Image = "minikube-cloud-lab/cloud:dev"
+	f.objects["proxy-1"].Image = "unimib-cloudlab/cloud:dev"
 	if _, err := m.EnsureIngress(t.Context(), "demo", testIngress(), webRoutes("172.30.0.2:30080"), "172.30.0.2"); err != nil || f.created != 1 {
 		t.Fatalf("relay recreated for a reference spelling: created=%d err=%v", f.created, err)
 	}

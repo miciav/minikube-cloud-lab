@@ -10,8 +10,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/plugin"
-	"github.com/miciav/minikube-cloud-lab/internal/api"
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/api"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
 )
 
 func main() { plugin.Serve(&plugin.ServeOpts{ProviderFunc: provider}) }

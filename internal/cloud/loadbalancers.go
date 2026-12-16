@@ -6,7 +6,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 // LoadBalancer is the cloud record of one Ingress HTTP load balancer.

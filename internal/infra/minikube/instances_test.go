@@ -19,7 +19,7 @@ import (
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/api/types/network"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 func labNetwork(subnet string, members ...string) network.Inspect {
@@ -55,7 +55,7 @@ func TestInstanceContainerDocker(t *testing.T) {
 		t.Fatalf("config: %+v", cfg)
 	}
 	if !host.Privileged || !reflect.DeepEqual(host.SecurityOpt, []string{"seccomp=unconfined", "apparmor=unconfined"}) || !reflect.DeepEqual(host.Tmpfs, map[string]string{"/tmp": "", "/run": ""}) ||
-		!reflect.DeepEqual(host.Binds, []string{"/lib/modules:/lib/modules:ro", "mcl-vm-vm1:/var"}) || host.RestartPolicy.Name != container.RestartPolicyUnlessStopped {
+		!reflect.DeepEqual(host.Binds, []string{"/lib/modules:/lib/modules:ro", "cloudlab-vm-vm1:/var"}) || host.RestartPolicy.Name != container.RestartPolicyUnlessStopped {
 		t.Fatalf("host: %+v", host)
 	}
 	r := host.Resources
@@ -70,7 +70,7 @@ func TestInstanceContainerDocker(t *testing.T) {
 func TestInstanceContainerPodman(t *testing.T) {
 	spec := infra.InstanceSpec{Name: "vm1", Shape: infra.MachineShape{CPUs: 2, MemoryMiB: 2048}}
 	cfg, host, _ := instanceContainer(spec, "kicbase@sha", "lab", netip.MustParseAddr("172.30.0.200"), true)
-	if !reflect.DeepEqual(cfg.Env, []string{"container=podman"}) || !reflect.DeepEqual(host.SecurityOpt, []string{"seccomp=unconfined"}) || host.Binds[1] != "mcl-vm-vm1:/var:exec" {
+	if !reflect.DeepEqual(cfg.Env, []string{"container=podman"}) || !reflect.DeepEqual(host.SecurityOpt, []string{"seccomp=unconfined"}) || host.Binds[1] != "cloudlab-vm-vm1:/var:exec" {
 		t.Fatalf("podman: %+v %+v", cfg.Env, host)
 	}
 }
@@ -151,17 +151,17 @@ func TestCreateInstanceNamesTheFailedStep(t *testing.T) {
 
 func TestCreateInstanceRefusesStaleVolume(t *testing.T) {
 	fakeDocker(t, map[string]string{
-		"/info":               `{"NCPU": 8, "MemTotal": 17179869184}`,
-		"/containers/json":    `[]`,
-		"/volumes/mcl-vm-vm1": `{"Name": "mcl-vm-vm1"}`,
+		"/info":                    `{"NCPU": 8, "MemTotal": 17179869184}`,
+		"/containers/json":         `[]`,
+		"/volumes/cloudlab-vm-vm1": `{"Name": "cloudlab-vm-vm1"}`,
 	})
-	if _, err := (&Infra{network: "lab"}).CreateInstance(context.Background(), instanceSpec); err == nil || !strings.Contains(err.Error(), "volume mcl-vm-vm1 already exists") {
+	if _, err := (&Infra{network: "lab"}).CreateInstance(context.Background(), instanceSpec); err == nil || !strings.Contains(err.Error(), "volume cloudlab-vm-vm1 already exists") {
 		t.Fatalf("stale volume: %v", err)
 	}
 }
 
 func TestInstanceImageRef(t *testing.T) {
-	if ref, kicbase, err := instanceImageRef(infra.InstanceSpec{Image: "ubuntu-26.04"}); err != nil || kicbase || ref != "ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:26.04" {
+	if ref, kicbase, err := instanceImageRef(infra.InstanceSpec{Image: "ubuntu-26.04"}); err != nil || kicbase || ref != "ghcr.io/miciav/unimib-cloudlab/instance-ubuntu:26.04" {
 		t.Fatalf("default: %q %v %v", ref, kicbase, err)
 	}
 	t.Setenv("CLOUD_UBUNTU_IMAGE", "example/ubuntu:test")
@@ -171,7 +171,7 @@ func TestInstanceImageRef(t *testing.T) {
 	if _, kicbase, err := instanceImageRef(infra.InstanceSpec{Image: "debian-12"}); err != nil || !kicbase {
 		t.Fatalf("kicbase: %v %v", kicbase, err)
 	}
-	if ref, kic, err := instanceImageRef(infra.InstanceSpec{Image: "debian-12", UserData: "#cloud-config"}); err != nil || kic || ref != "ghcr.io/miciav/minikube-cloud-lab/instance-debian:12" {
+	if ref, kic, err := instanceImageRef(infra.InstanceSpec{Image: "debian-12", UserData: "#cloud-config"}); err != nil || kic || ref != "ghcr.io/miciav/unimib-cloudlab/instance-debian:12" {
 		t.Fatalf("Debian cloud-init: %s %v", ref, err)
 	}
 	t.Setenv("CLOUD_DEBIAN_IMAGE", "example/debian:test")

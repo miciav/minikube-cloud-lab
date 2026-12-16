@@ -4,8 +4,8 @@ import (
 	"regexp"
 	"testing"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
-	"github.com/miciav/minikube-cloud-lab/internal/infra/fake"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra/fake"
 )
 
 func TestLoadBalancersListCommand(t *testing.T) {

@@ -83,7 +83,7 @@ _cloud_lab_configure() {
             printf 'Refusing to modify .env: it must be a regular file, not a symlink.\n' >&2
             return 1
         fi
-        mkdir -p -m 700 "$HOME/.minikube-cloud-lab" "$HOME/.kube" || return 1
+        mkdir -p -m 700 "$HOME/.unimib-cloudlab" "$HOME/.kube" || return 1
         if [[ ! -e "$env_file" ]]; then
             (umask 077; set -C; : > "$env_file") || return 1
         fi
@@ -99,7 +99,7 @@ _cloud_lab_configure() {
     source "$lab_root/scripts/kubectl-forward.sh" || return 1
     CLOUD_LAB_ROOT=$lab_root
     CLOUD_LAB_RUNTIME=$runtime
-    export CLOUD_COURSE_PROJECT=${COMPOSE_PROJECT_NAME:-mcl}
+    export CLOUD_COURSE_PROJECT=${COMPOSE_PROJECT_NAME:-cloudlab}
     # The function keyword avoids expanding a pre-existing alias in both shells.
     function labcompose {
         if [[ $CLOUD_LAB_RUNTIME == docker ]]; then
@@ -122,7 +122,7 @@ _cloud_lab_configure() {
             var=${entry#*:}
             printenv "$var" >/dev/null && continue
             grep -Eq "^[[:space:]]*(export[[:space:]]+)?${var}[[:space:]]*=" "$CLOUD_LAB_ROOT/.env" 2>/dev/null && continue
-            printf '%s=ghcr.io/miciav/minikube-cloud-lab/%s:v%s\n' "$var" "${entry%%:*}" "$version"
+            printf '%s=ghcr.io/miciav/unimib-cloudlab/%s:v%s\n' "$var" "${entry%%:*}" "$version"
         done
     }
     # Run a command with the checkout's image references; the subshell keeps them out of the session.
@@ -206,7 +206,7 @@ _cloud_lab_configure() {
         # podman-compose 1.5 has no rm; scope native removal to the running lab's project.
         local project containers id service
         local -a ids=()
-        project=$(podman ps --filter network=minikube-cloud-lab-rootless \
+        project=$(podman ps --filter network=unimib-cloudlab-rootless \
             --filter label=com.docker.compose.service=cloud --format '{{.Label "com.docker.compose.project"}}') || return
         if [[ -z $project || $project == *$'\n'* ]]; then
             printf '%s\n' 'Cannot identify the Podman Compose project for instance autoscaling.' >&2
@@ -238,12 +238,12 @@ _cloud_lab_configure() {
         [[ ${#keep[@]} -ge 6 ]] || return 0
         while IFS= read -r ref; do
             # Never touch images of other repositories, even if a runtime ignores the filter.
-            [[ $ref == ghcr.io/miciav/minikube-cloud-lab/* && $ref != *:\<none\> ]] || continue
+            [[ $ref == ghcr.io/miciav/unimib-cloudlab/* && $ref != *:\<none\> ]] || continue
             kept=
             for value in "${keep[@]}"; do [[ $ref == "$value" ]] && kept=1; done
             [[ -n $kept ]] || stale+=("$ref")
         done < <("$CLOUD_LAB_RUNTIME" images --format '{{.Repository}}:{{.Tag}}' \
-            --filter 'reference=ghcr.io/miciav/minikube-cloud-lab/*' 2>/dev/null)
+            --filter 'reference=ghcr.io/miciav/unimib-cloudlab/*' 2>/dev/null)
         [[ ${#stale[@]} -gt 0 ]] || return 0
         # Images still used by a container stay; the next lab up retries them.
         "$CLOUD_LAB_RUNTIME" rmi "${stale[@]}" >/dev/null 2>&1 || true
@@ -268,12 +268,12 @@ _cloud_lab_configure() {
     }
     # Cluster nodes and instances the cloud created; lab down keeps all data while any remains.
     function _cloud_lab_leftovers {
-        local network=minikube-cloud-lab nodes instances
-        [[ $CLOUD_LAB_RUNTIME == docker ]] || network=minikube-cloud-lab-rootless
+        local network=unimib-cloudlab nodes instances
+        [[ $CLOUD_LAB_RUNTIME == docker ]] || network=unimib-cloudlab-rootless
         nodes=$("$CLOUD_LAB_RUNTIME" ps -a --filter "network=$network" --filter label=created_by.minikube.sigs.k8s.io=true \
             --format '{{.Names}}') || return
-        instances=$("$CLOUD_LAB_RUNTIME" ps -a --filter "network=$network" --filter label=minikube-cloud-lab.instance \
-            --format '{{.Label "minikube-cloud-lab.instance"}}') || return
+        instances=$("$CLOUD_LAB_RUNTIME" ps -a --filter "network=$network" --filter label=unimib-cloudlab.instance \
+            --format '{{.Label "unimib-cloudlab.instance"}}') || return
         [[ -z $nodes && -z $instances ]] && return 0
         printf '%s\n' 'lab down erases all lab data, but the cloud still runs:' >&2
         [[ -z $nodes ]] || printf '  cluster nodes: %s\n' "${nodes//$'\n'/ }" >&2

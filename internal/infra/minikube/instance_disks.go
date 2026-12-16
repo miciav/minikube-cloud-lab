@@ -6,7 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 //go:embed instance-disk.sh
@@ -18,16 +18,16 @@ var diskUnit string
 // SetInstanceDisk enables or removes the guest service holding the loop device.
 func (i *Infra) SetInstanceDisk(ctx context.Context, instance, name string, attach bool) error {
 	script := `set -eu
-exec 8>/run/mcl-disk-control.lock
+exec 8>/run/cloudlab-disk-control.lock
 flock -x 8
-unit=mcl-disk@"$DISK".service
-image=/var/lib/mcl-disk-images/$DISK
+unit=cloudlab-disk@"$DISK".service
+image=/var/lib/cloudlab-disk-images/$DISK
 test -f "$image"
 if [ "$ATTACH" = true ]; then
  mkdir -p /usr/local/libexec
- printf '%s' "$SCRIPT" > /usr/local/libexec/mcl-instance-disk
- chmod 755 /usr/local/libexec/mcl-instance-disk
- printf '%s' "$UNIT" > /etc/systemd/system/mcl-disk@.service
+ printf '%s' "$SCRIPT" > /usr/local/libexec/cloudlab-instance-disk
+ chmod 755 /usr/local/libexec/cloudlab-instance-disk
+ printf '%s' "$UNIT" > /etc/systemd/system/cloudlab-disk@.service
  systemctl daemon-reload
  systemctl enable --now "$unit"
  test -b "/dev/cloud-disks/$DISK"

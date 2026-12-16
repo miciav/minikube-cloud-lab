@@ -25,7 +25,7 @@ import (
 	metricsv1 "k8s.io/metrics/pkg/apis/metrics/v1beta1"
 	mfake "k8s.io/metrics/pkg/client/clientset/versioned/fake"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra/fake"
+	"github.com/miciav/unimib-cloudlab/internal/infra/fake"
 )
 
 func monitoringNode(name string) *corev1.Node {

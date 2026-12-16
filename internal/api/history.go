@@ -13,8 +13,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
-	"github.com/miciav/minikube-cloud-lab/internal/observation"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/observation"
 )
 
 type metricSpec struct{ series, source, unit string }

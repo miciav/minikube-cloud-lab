@@ -17,7 +17,7 @@ import (
 	"golang.org/x/crypto/ssh"
 	"golang.org/x/term"
 
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
 )
 
 // ExitError carries a remote command's exit status to the process exit code.

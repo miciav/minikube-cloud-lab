@@ -14,8 +14,8 @@ import (
 	"k8s.io/apimachinery/pkg/api/resource"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
-	protos "github.com/miciav/minikube-cloud-lab/proto"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
+	protos "github.com/miciav/unimib-cloudlab/proto"
 )
 
 type server struct {

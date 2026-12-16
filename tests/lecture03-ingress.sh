@@ -119,13 +119,13 @@ done
 cleanup
 trap - EXIT
 for _ in {1..60}; do
-    if [[ -z $(docker ps -aq --filter label=minikube-cloud-lab.service-type=Ingress) ]] &&
+    if [[ -z $(docker ps -aq --filter label=unimib-cloudlab.service-type=Ingress) ]] &&
         [[ $(cloud load-balancers list </dev/null | wc -l) -eq 1 ]]; then
         exit 0
     fi
     sleep 2
 done
 echo "Ingress load balancers left after cleanup" >&2
-docker ps -a --filter label=minikube-cloud-lab.service-type=Ingress >&2
+docker ps -a --filter label=unimib-cloudlab.service-type=Ingress >&2
 cloud load-balancers list </dev/null >&2
 exit 1

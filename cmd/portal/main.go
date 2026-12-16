@@ -12,7 +12,7 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/portal"
+	"github.com/miciav/unimib-cloudlab/internal/portal"
 )
 
 func main() {

@@ -184,7 +184,7 @@ func scope() string {
 	if v := os.Getenv("CLOUD_COURSE_PROJECT"); v != "" {
 		return v
 	}
-	return "mcl"
+	return "cloudlab"
 }
 
 // Installed checks labeled containers, including a stopped collector awaiting recovery.

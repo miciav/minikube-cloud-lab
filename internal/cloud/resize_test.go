@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
 )
 
 func TestResizeDurabilityAndBounds(t *testing.T) {

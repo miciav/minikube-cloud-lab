@@ -6,8 +6,8 @@ import (
 	"net/http"
 	"testing"
 
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 func seedLoadBalancers(s *cloud.Service) {

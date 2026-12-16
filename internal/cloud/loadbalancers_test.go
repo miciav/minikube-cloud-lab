@@ -9,8 +9,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 func lbFor(uid string) infra.LoadBalancer {

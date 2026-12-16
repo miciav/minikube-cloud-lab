@@ -25,7 +25,7 @@ The command starts the user socket and cloud, checks the inventory, then runs th
 | Lecture 03 | Exercise HPA, VPA, Cluster Autoscaler, KEDA, custom resources and the MySQL Operator on disposable clusters. |
 | General platform | Verify real Kubernetes node scaling, networking, monitoring, storage, standalone instances and clean shutdown. |
 
-Reserve a few hours for the first run. Exit 0 and a final **PASS** indicate that every listed suite completed. A failed or skipped suite stops the run and gives a nonzero exit. The private report directory under `~/.local/state/minikube-cloud-lab/` (or `$XDG_STATE_HOME`) contains the summary, one numbered log per stage, and the detailed Kubernetes reports. Keep that directory with the course version and VM specifications for the annual handover.
+Reserve a few hours for the first run. Exit 0 and a final **PASS** indicate that every listed suite completed. A failed or skipped suite stops the run and gives a nonzero exit. The private report directory under `~/.local/state/unimib-cloudlab/` (or `$XDG_STATE_HOME`) contains the summary, one numbered log per stage, and the detailed Kubernetes reports. Keep that directory with the course version and VM specifications for the annual handover.
 
 On success the lab's Compose stack is stopped. On failure, inspect the indicated step and remaining lab resources before retrying. The VM stays available throughout. Real guest reboot recovery is a separate check on a disposable Multipass guest.
 

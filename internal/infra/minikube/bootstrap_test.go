@@ -188,8 +188,8 @@ func TestNewClustersTrustLabSubnet(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	fakeDocker(t, map[string]string{"/networks/minikube-cloud-lab": string(body)})
-	i := &Infra{network: "minikube-cloud-lab"}
+	fakeDocker(t, map[string]string{"/networks/unimib-cloudlab": string(body)})
+	i := &Infra{network: "unimib-cloudlab"}
 	cc := &config.ClusterConfig{InsecureRegistry: []string{"10.0.0.0/8"}}
 	if err := i.trustLabNetwork(context.Background(), cc); err != nil {
 		t.Fatal(err)
@@ -203,7 +203,7 @@ func TestNewClustersTrustLabSubnet(t *testing.T) {
 	if err := (&Infra{}).trustLabNetwork(context.Background(), cc); err != nil {
 		t.Fatalf("no lab network: %v", err)
 	}
-	fakeDocker(t, map[string]string{"/networks/minikube-cloud-lab": `{"Driver":"bridge"}`})
+	fakeDocker(t, map[string]string{"/networks/unimib-cloudlab": `{"Driver":"bridge"}`})
 	if err := i.trustLabNetwork(context.Background(), &config.ClusterConfig{}); err == nil {
 		t.Fatal("unmanaged network accepted")
 	}

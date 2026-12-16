@@ -37,7 +37,7 @@ import (
 	_ "k8s.io/minikube/pkg/minikube/registry/drvs/docker"
 	"k8s.io/minikube/pkg/minikube/run"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 // minikube uses process-wide viper settings, so all library access is serialized.

@@ -17,7 +17,7 @@ import (
 	dockerclient "github.com/docker/docker/client"
 	"golang.org/x/crypto/ssh"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 func authorizedKey(t *testing.T) string {
@@ -57,12 +57,12 @@ func assertVarCounted(t *testing.T, client *dockerclient.Client, name string, by
 }
 
 // TestGoldenImageRoundTrip captures an Ubuntu instance and launches a clone from it. It runs in a
-// container on MCL_IMAGE_IT_NETWORK (an aligned private /23 bridge) with the runtime socket mounted,
+// container on CLOUDLAB_IMAGE_IT_NETWORK (an aligned private /23 bridge) with the runtime socket mounted,
 // so SSH to instance addresses works; set CLOUD_ROOTLESS=true on Podman.
 func TestGoldenImageRoundTrip(t *testing.T) {
-	network := os.Getenv("MCL_IMAGE_IT_NETWORK")
+	network := os.Getenv("CLOUDLAB_IMAGE_IT_NETWORK")
 	if network == "" {
-		t.Skip("MCL_IMAGE_IT_NETWORK is not set")
+		t.Skip("CLOUDLAB_IMAGE_IT_NETWORK is not set")
 	}
 	ctx := context.Background()
 	i := &Infra{network: network}
@@ -87,7 +87,7 @@ func TestGoldenImageRoundTrip(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := execRoot(ctx, client, "mcl-vm-gsrc", []string{"KEY=" + studentKey}, `echo golden > /etc/golden-marker && echo golden > /var/lib/golden-marker &&
+	if err := execRoot(ctx, client, "cloudlab-vm-gsrc", []string{"KEY=" + studentKey}, `echo golden > /etc/golden-marker && echo golden > /var/lib/golden-marker &&
 rm /var/log/bootstrap.log && echo "$KEY" >> /home/ubuntu/.ssh/authorized_keys`); err != nil {
 		t.Fatal(err)
 	}
@@ -134,7 +134,7 @@ rm /var/log/bootstrap.log && echo "$KEY" >> /home/ubuntu/.ssh/authorized_keys`);
 		"fresh machine-id":  `test -s /etc/machine-id`,
 		"seed policy reset": `test "$(cat /etc/cloud/ds-identify.cfg)" = "policy: disabled"`,
 	} {
-		if err := execRoot(ctx, client, "mcl-vm-gclone", []string{"STUDENT=" + studentKey, "CLONE=" + cloneKey, "SOURCE=" + sourceKey}, script); err != nil {
+		if err := execRoot(ctx, client, "cloudlab-vm-gclone", []string{"STUDENT=" + studentKey, "CLONE=" + cloneKey, "SOURCE=" + sourceKey}, script); err != nil {
 			t.Errorf("%s: %v", check, err)
 		}
 	}
@@ -173,9 +173,9 @@ func assertNoLeftovers(t *testing.T, i *Infra, client interface {
 // and a container, then checks that a clone runs that image without pulling. Same setup as above,
 // in an image with the Docker CLI (such as the cloud image), which minikube uses to find kicbase.
 func TestGoldenImageInnerDocker(t *testing.T) {
-	network := os.Getenv("MCL_IMAGE_IT_NETWORK")
+	network := os.Getenv("CLOUDLAB_IMAGE_IT_NETWORK")
 	if network == "" {
-		t.Skip("MCL_IMAGE_IT_NETWORK is not set")
+		t.Skip("CLOUDLAB_IMAGE_IT_NETWORK is not set")
 	}
 	ctx := context.Background()
 	i := &Infra{network: network}
@@ -200,7 +200,7 @@ func TestGoldenImageInnerDocker(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The pull needs the network; the ID goes to the rootfs so the clone can compare it.
-	if err := execRootWithin(ctx, client, "mcl-vm-gdsrc", nil, []string{"sh", "-c", `until docker info >/dev/null 2>&1; do sleep 1; done
+	if err := execRootWithin(ctx, client, "cloudlab-vm-gdsrc", nil, []string{"sh", "-c", `until docker info >/dev/null 2>&1; do sleep 1; done
 docker pull -q nginx:1.29-alpine && docker create --name web nginx:1.29-alpine &&
 docker image inspect -f '{{.Id}}' nginx:1.29-alpine > /etc/golden-nginx-id`}, 5*time.Minute); err != nil {
 		t.Fatal(err)
@@ -218,7 +218,7 @@ docker image inspect -f '{{.Id}}' nginx:1.29-alpine > /etc/golden-nginx-id`}, 5*
 	if _, err := i.CreateInstance(ctx, infra.InstanceSpec{Name: "gdclone", Image: "gdimg", Custom: true, Shape: shape, SSHUser: "docker", AuthorizedKey: authorizedKey(t)}); err != nil {
 		t.Fatal(err)
 	}
-	if err := execRootWithin(ctx, client, "mcl-vm-gdclone", nil, []string{"sh", "-c", `until docker info >/dev/null 2>&1; do sleep 1; done
+	if err := execRootWithin(ctx, client, "cloudlab-vm-gdclone", nil, []string{"sh", "-c", `until docker info >/dev/null 2>&1; do sleep 1; done
 test "$(docker image inspect -f '{{.Id}}' nginx:1.29-alpine)" = "$(cat /etc/golden-nginx-id)" &&
 docker container inspect web >/dev/null && docker run --pull=never --rm nginx:1.29-alpine nginx -v`}, 2*time.Minute); err != nil {
 		t.Fatalf("inner Docker data in clone: %v", err)
