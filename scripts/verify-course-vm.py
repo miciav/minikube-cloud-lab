@@ -64,7 +64,7 @@ def verify(run):
 
 def main():
     argparse.ArgumentParser(description=__doc__).parse_args()
-    base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "minikube-cloud-lab"
+    base = Path(os.environ.get("XDG_STATE_HOME") or Path.home() / ".local/state") / "unimib-cloudlab"
     base.mkdir(parents=True, exist_ok=True)
     with (base / "course-vm.lock").open("a") as lock:
         try:

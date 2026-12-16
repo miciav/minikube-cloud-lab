@@ -8,8 +8,8 @@ import (
 
 	"k8s.io/client-go/tools/clientcmd"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
-	"github.com/miciav/minikube-cloud-lab/internal/infra/fake"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra/fake"
 )
 
 func TestLifecycle(t *testing.T) {

@@ -9,7 +9,7 @@ import (
 	"github.com/docker/docker/api/types/container"
 	dockerclient "github.com/docker/docker/client"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 func dockerClient() (*dockerclient.Client, error) {

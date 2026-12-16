@@ -15,7 +15,7 @@ import (
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 	"k8s.io/apimachinery/pkg/runtime/schema"
 
-	"github.com/miciav/minikube-cloud-lab/internal/serviceexposure"
+	"github.com/miciav/unimib-cloudlab/internal/serviceexposure"
 )
 
 func servicesCommand(factory connector, path, context *string) *cobra.Command {

@@ -154,7 +154,7 @@ func TestMonitoringInventoryAndSourceFailures(t *testing.T) {
 	t.Setenv("DOCKER_API_VERSION", "1.52")
 	t.Setenv("CLOUD_COURSE_PROJECT", "")
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if strings.Contains(r.URL.Query().Get("filters"), "io.course.monitoring.scope=mcl") {
+		if strings.Contains(r.URL.Query().Get("filters"), "io.course.monitoring.scope=cloudlab") {
 			w.Header().Set("Content-Type", "application/json")
 			_, _ = io.WriteString(w, `[{"Id":"stopped-observer"}]`)
 			return

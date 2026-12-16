@@ -27,12 +27,12 @@ import (
 	"k8s.io/apimachinery/pkg/util/validation"
 	"k8s.io/apimachinery/pkg/util/wait"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 const (
-	registryPrefix = "mcl-registry-"
-	registryLabel  = "minikube-cloud-lab.registry"
+	registryPrefix = "cloudlab-registry-"
+	registryLabel  = "unimib-cloudlab.registry"
 	// registryImage is the zot server proven by tests/registry-feasibility.sh.
 	registryImage          = "ghcr.io/project-zot/zot:v2.1.23@sha256:9d3de83ac2099e6f4843045b4c9b65b7e8baf40f92d28f54906dee9d4d390fd7"
 	registryMemory         = 256 << 20

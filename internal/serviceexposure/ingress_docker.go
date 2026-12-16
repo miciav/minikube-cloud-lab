@@ -140,7 +140,7 @@ func (m *Manager) createIngress(ctx context.Context, cluster string, uid types.U
 		PortBindings:  nat.PortMap{ingressPort: {{HostIP: "127.0.0.1", HostPort: hostPort}}},
 		RestartPolicy: container.RestartPolicy{Name: container.RestartPolicyUnlessStopped},
 		Sysctls:       map[string]string{"net.ipv4.ip_unprivileged_port_start": "0"},
-	}, &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{m.network: {IPAMConfig: &network.EndpointIPAMConfig{IPv4Address: ip}}}}, nil, fmt.Sprintf("mcl-ing-%x", nameHash[:10]))
+	}, &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{m.network: {IPAMConfig: &network.EndpointIPAMConfig{IPv4Address: ip}}}}, nil, fmt.Sprintf("cloudlab-ing-%x", nameHash[:10]))
 	if err != nil {
 		return IngressStatus{}, err
 	}

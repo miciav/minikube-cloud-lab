@@ -6,9 +6,9 @@
 set -euo pipefail
 RUNTIME=${RUNTIME:-docker}
 KICBASE_IMAGE=${KICBASE_IMAGE:-gcr.io/k8s-minikube/kicbase:v0.0.51@sha256:4a1c825b61479e6c898851ea66f13c620aaeab6002746e95067fc2c4b38a0b24}
-image=mcl-golden-probe:rootfs
-image_var=mcl-image-gprobe-var
-helper=mcl-golden-probe-helper
+image=cloudlab-golden-probe:rootfs
+image_var=cloudlab-image-gprobe-var
+helper=cloudlab-golden-probe-helper
 case $RUNTIME in
 docker) apparmor=(--security-opt apparmor=unconfined) exec_opt= ;;
 podman) apparmor=() exec_opt=:exec ;;
@@ -16,12 +16,12 @@ podman) apparmor=() exec_opt=:exec ;;
 esac
 security=(--privileged --security-opt seccomp=unconfined "${apparmor[@]}")
 
-for n in mcl-vm-gsrc mcl-vm-gclone $helper; do
+for n in cloudlab-vm-gsrc cloudlab-vm-gclone $helper; do
     if $RUNTIME container inspect "$n" >/dev/null 2>&1; then
         echo "container $n already exists; remove it before running the probe" >&2; exit 2
     fi
 done
-for v in mcl-vm-gsrc mcl-vm-gclone $image_var; do
+for v in cloudlab-vm-gsrc cloudlab-vm-gclone $image_var; do
     if $RUNTIME volume inspect "$v" >/dev/null 2>&1; then
         echo "volume $v already exists; remove it before running the probe" >&2; exit 2
     fi
@@ -30,15 +30,15 @@ if $RUNTIME image inspect "$image" >/dev/null 2>&1; then
     echo "image $image already exists; remove it before running the probe" >&2; exit 2
 fi
 cleanup() {
-    $RUNTIME rm -f mcl-vm-gsrc mcl-vm-gclone $helper >/dev/null 2>&1 || true
-    $RUNTIME volume rm -f mcl-vm-gsrc mcl-vm-gclone $image_var >/dev/null 2>&1 || true
+    $RUNTIME rm -f cloudlab-vm-gsrc cloudlab-vm-gclone $helper >/dev/null 2>&1 || true
+    $RUNTIME volume rm -f cloudlab-vm-gsrc cloudlab-vm-gclone $image_var >/dev/null 2>&1 || true
     $RUNTIME rmi -f "$image" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
 fail() { echo "FAIL $1: $2" >&2; exit 1; }
 pass() { echo "PASS $1"; }
-ex() { local n=$1; shift; $RUNTIME exec "mcl-vm-$n" "$@"; }
+ex() { local n=$1; shift; $RUNTIME exec "cloudlab-vm-$n" "$@"; }
 booted() {
     local state
     # The entrypoint runs before systemd, and D-Bus starts after it: systemctl reports
@@ -54,11 +54,11 @@ booted() {
     esac
 }
 instance() { # name image
-    $RUNTIME run -d -t --name "mcl-vm-$1" --hostname "$1" "${security[@]}" \
+    $RUNTIME run -d -t --name "cloudlab-vm-$1" --hostname "$1" "${security[@]}" \
         --tmpfs /tmp --tmpfs /run -v /lib/modules:/lib/modules:ro \
-        -v "mcl-vm-$1:/var$exec_opt" -e "container=$RUNTIME" \
+        -v "cloudlab-vm-$1:/var$exec_opt" -e "container=$RUNTIME" \
         --cpu-period 100000 --cpu-quota 200000 --memory 2048m --memory-swap 2048m --pids-limit 4096 \
-        --stop-signal SIGRTMIN+3 --label "minikube-cloud-lab.instance=$1" "$2" >/dev/null
+        --stop-signal SIGRTMIN+3 --label "unimib-cloudlab.instance=$1" "$2" >/dev/null
 }
 copy_volume() { # source target
     $RUNTIME run -d --name $helper "${security[@]}" --network none --stop-signal SIGKILL --entrypoint sleep \
@@ -67,7 +67,7 @@ copy_volume() { # source target
     $RUNTIME rm -f $helper >/dev/null
 }
 
-$RUNTIME volume create mcl-vm-gsrc >/dev/null
+$RUNTIME volume create cloudlab-vm-gsrc >/dev/null
 instance gsrc "$KICBASE_IMAGE"
 booted gsrc
 ex gsrc sh -c 'docker pull -q nginx:1.29-alpine && docker run -d --name web -p 8080:80 nginx:1.29-alpine' >/dev/null
@@ -77,12 +77,12 @@ driver=$(ex gsrc docker info --format '{{.Driver}}')
 echo "inner Docker storage driver: $driver"
 pass "source instance prepared"
 
-$RUNTIME stop -t 30 mcl-vm-gsrc >/dev/null
-$RUNTIME commit mcl-vm-gsrc "$image" >/dev/null
+$RUNTIME stop -t 30 cloudlab-vm-gsrc >/dev/null
+$RUNTIME commit cloudlab-vm-gsrc "$image" >/dev/null
 $RUNTIME volume create $image_var >/dev/null
-copy_volume mcl-vm-gsrc $image_var
-$RUNTIME volume create mcl-vm-gclone >/dev/null
-copy_volume $image_var mcl-vm-gclone
+copy_volume cloudlab-vm-gsrc $image_var
+$RUNTIME volume create cloudlab-vm-gclone >/dev/null
+copy_volume $image_var cloudlab-vm-gclone
 pass "rootfs committed and /var copied source -> image -> clone"
 
 instance gclone "$image"

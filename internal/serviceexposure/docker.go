@@ -21,13 +21,13 @@ import (
 )
 
 const (
-	networkLabel = "minikube-cloud-lab.network"
-	ownerLabel   = "minikube-cloud-lab.service-proxy"
-	clusterLabel = "minikube-cloud-lab.cluster"
-	uidLabel     = "minikube-cloud-lab.service-uid"
-	hashLabel    = "minikube-cloud-lab.spec-hash"
-	ipLabel      = "minikube-cloud-lab.ip"
-	typeLabel    = "minikube-cloud-lab.service-type"
+	networkLabel = "unimib-cloudlab.network"
+	ownerLabel   = "unimib-cloudlab.service-proxy"
+	clusterLabel = "unimib-cloudlab.cluster"
+	uidLabel     = "unimib-cloudlab.service-uid"
+	hashLabel    = "unimib-cloudlab.spec-hash"
+	ipLabel      = "unimib-cloudlab.ip"
+	typeLabel    = "unimib-cloudlab.service-type"
 )
 
 // ErrUnsupported identifies Service features outside the local TCP contract.
@@ -115,7 +115,7 @@ func (m *Manager) Ensure(ctx context.Context, cluster string, svc *corev1.Servic
 	created, err := m.client.ContainerCreate(ctx, &container.Config{
 		Image: m.image, Entrypoint: []string{"cloud"}, Cmd: []string{"service-proxy", "--config-json", string(payload)}, ExposedPorts: ports,
 		Labels: map[string]string{ownerLabel: "true", networkLabel: m.network, clusterLabel: cluster, uidLabel: string(svc.UID), hashLabel: digest, ipLabel: ip.String(), typeLabel: string(svc.Spec.Type)},
-	}, &container.HostConfig{PortBindings: bindings, RestartPolicy: container.RestartPolicy{Name: container.RestartPolicyUnlessStopped}, Sysctls: map[string]string{"net.ipv4.ip_unprivileged_port_start": "0"}}, &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{m.network: {IPAMConfig: &network.EndpointIPAMConfig{IPv4Address: ip.String()}}}}, nil, fmt.Sprintf("mcl-svc-%x", nameHash[:10]))
+	}, &container.HostConfig{PortBindings: bindings, RestartPolicy: container.RestartPolicy{Name: container.RestartPolicyUnlessStopped}, Sysctls: map[string]string{"net.ipv4.ip_unprivileged_port_start": "0"}}, &network.NetworkingConfig{EndpointsConfig: map[string]*network.EndpointSettings{m.network: {IPAMConfig: &network.EndpointIPAMConfig{IPv4Address: ip.String()}}}}, nil, fmt.Sprintf("cloudlab-svc-%x", nameHash[:10]))
 	if err != nil {
 		return Status{}, err
 	}

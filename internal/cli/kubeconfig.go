@@ -8,7 +8,7 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	clientapi "k8s.io/client-go/tools/clientcmd/api"
 
-	"github.com/miciav/minikube-cloud-lab/internal/atomicfile"
+	"github.com/miciav/unimib-cloudlab/internal/atomicfile"
 )
 
 func mergeCredentials(path, name string, data []byte) error {

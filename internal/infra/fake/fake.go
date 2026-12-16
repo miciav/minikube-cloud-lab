@@ -9,7 +9,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 // Call records a request made at the infrastructure boundary.

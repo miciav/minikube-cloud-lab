@@ -16,8 +16,8 @@ import (
 	"golang.org/x/crypto/ssh"
 	"k8s.io/apimachinery/pkg/util/validation"
 
-	"github.com/miciav/minikube-cloud-lab/internal/atomicfile"
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/atomicfile"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 // InstanceStatus describes a standalone instance lifecycle.

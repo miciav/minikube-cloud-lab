@@ -16,7 +16,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra/fake"
+	"github.com/miciav/unimib-cloudlab/internal/infra/fake"
 )
 
 func TestProxyFailureDoesNotConfirmDrain(t *testing.T) {

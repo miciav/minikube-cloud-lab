@@ -1,4 +1,4 @@
-MongoDB — minikube-cloud-lab
+MongoDB — unimib-cloudlab
 
 1. Select your lab context and check the namespace:
    kubectl config current-context

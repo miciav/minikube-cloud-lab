@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 func TestRegistryRoutes(t *testing.T) {

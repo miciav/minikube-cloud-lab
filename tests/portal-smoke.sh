@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Disposable image smoke: never mounts the operator's state or kubeconfig.
 set -euo pipefail
-cloud_image=${CLOUD_IMAGE:-minikube-cloud-lab/cloud:dev}
-portal_image=${PORTAL_IMAGE:-minikube-cloud-lab/portal:dev}
+cloud_image=${CLOUD_IMAGE:-unimib-cloudlab/cloud:dev}
+portal_image=${PORTAL_IMAGE:-unimib-cloudlab/portal:dev}
 project="portal-smoke-$$-$RANDOM"
 network="$project-network"
 volume="$project-data"

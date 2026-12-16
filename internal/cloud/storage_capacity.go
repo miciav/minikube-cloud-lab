@@ -11,7 +11,7 @@ import (
 	"github.com/google/uuid"
 	"k8s.io/apimachinery/pkg/api/resource"
 
-	"github.com/miciav/minikube-cloud-lab/internal/storage"
+	"github.com/miciav/unimib-cloudlab/internal/storage"
 )
 
 const storageOperationTimeout = 30 * time.Second

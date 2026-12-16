@@ -19,12 +19,12 @@ integration:
 	go test -count=1 -tags integration ./internal/infra/minikube -run TestClusterLifecycle -v -timeout 30m
 
 images:
-	docker build --target nfs -t minikube-cloud-lab/nfs:dev .
-	docker build --target cloud -t minikube-cloud-lab/cloud:dev .
-	docker build --target lab -t minikube-cloud-lab/lab:dev .
-	docker build --target portal -t minikube-cloud-lab/portal:dev .
-	docker build --target instance-debian -t minikube-cloud-lab/instance-debian:dev .
-	docker build --target instance-ubuntu -t minikube-cloud-lab/instance-ubuntu:dev .
+	docker build --target nfs -t unimib-cloudlab/nfs:dev .
+	docker build --target cloud -t unimib-cloudlab/cloud:dev .
+	docker build --target lab -t unimib-cloudlab/lab:dev .
+	docker build --target portal -t unimib-cloudlab/portal:dev .
+	docker build --target instance-debian -t unimib-cloudlab/instance-debian:dev .
+	docker build --target instance-ubuntu -t unimib-cloudlab/instance-ubuntu:dev .
 
 verify: lint tidy-check vuln cover race
 
@@ -59,7 +59,7 @@ portal-test:
 
 portal-build:
 	npm --prefix web run build
-	docker build --target portal -t minikube-cloud-lab/portal:dev .
+	docker build --target portal -t unimib-cloudlab/portal:dev .
 
 .PHONY: portal-smoke
 portal-smoke:

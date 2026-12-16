@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 // Error preserves the server's status and human-readable failure.

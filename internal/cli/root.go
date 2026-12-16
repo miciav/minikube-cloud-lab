@@ -7,9 +7,9 @@ import (
 
 	"github.com/spf13/cobra"
 
-	"github.com/miciav/minikube-cloud-lab/internal/api"
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
-	backend "github.com/miciav/minikube-cloud-lab/internal/infra/minikube"
+	"github.com/miciav/unimib-cloudlab/internal/api"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
+	backend "github.com/miciav/unimib-cloudlab/internal/infra/minikube"
 )
 
 // NewRoot constructs the cloud command tree.

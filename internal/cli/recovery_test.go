@@ -11,7 +11,7 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	clientapi "k8s.io/client-go/tools/clientcmd/api"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra/fake"
+	"github.com/miciav/unimib-cloudlab/internal/infra/fake"
 )
 
 func TestExistingReaderCannotSeeNewPrivateKey(t *testing.T) {

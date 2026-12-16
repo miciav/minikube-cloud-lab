@@ -28,7 +28,7 @@ func (bridgeTestDriver) GetIP() (string, error) { return "172.30.0.2", nil }
 
 func TestBridgeSSHUsesPrivateNodeAndPreservesDriverRecord(t *testing.T) {
 	_, _ = isolatedBackend(t)
-	base := bridgeTestDriver{kic.NewDriver(kic.Config{MachineName: "demo", ClusterName: "demo", Network: "minikube-cloud-lab", OCIBinary: "docker"})}
+	base := bridgeTestDriver{kic.NewDriver(kic.Config{MachineName: "demo", ClusterName: "demo", Network: "unimib-cloudlab", OCIBinary: "docker"})}
 	d := privateSSHDriver{Driver: base}
 	ip, err := d.GetSSHHostname()
 	if err != nil || ip != "172.30.0.2" {
@@ -43,7 +43,7 @@ func TestBridgeSSHUsesPrivateNodeAndPreservesDriverRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 	var original kic.Driver
-	if err := json.Unmarshal(data, &original); err != nil || original.NodeConfig.Network != "minikube-cloud-lab" || original.MachineName != "demo" {
+	if err := json.Unmarshal(data, &original); err != nil || original.NodeConfig.Network != "unimib-cloudlab" || original.MachineName != "demo" {
 		t.Fatalf("driver JSON lost its fields: %s, %v", data, err)
 	}
 	api, err := machine.NewAPIClient(options)
@@ -133,13 +133,13 @@ func TestBridgeConfigurationValidation(t *testing.T) {
 		valid             bool
 	}{
 		{"legacy", "", "", true},
-		{"bridge", "minikube-cloud-lab", "172.30.0.254", true},
-		{"network-only", "minikube-cloud-lab", "", false},
+		{"bridge", "unimib-cloudlab", "172.30.0.254", true},
+		{"network-only", "unimib-cloudlab", "", false},
 		{"ip-only", "", "172.30.0.254", false},
-		{"invalid-ip", "minikube-cloud-lab", "wrong", false},
-		{"public-ip", "minikube-cloud-lab", "8.8.8.254", false},
-		{"node-collision", "minikube-cloud-lab", "172.30.0.2", false},
-		{"ipv6", "minikube-cloud-lab", "fd00::fe", false},
+		{"invalid-ip", "unimib-cloudlab", "wrong", false},
+		{"public-ip", "unimib-cloudlab", "8.8.8.254", false},
+		{"node-collision", "unimib-cloudlab", "172.30.0.2", false},
+		{"ipv6", "unimib-cloudlab", "fd00::fe", false},
 		{"invalid-network", "wrong name", "172.30.0.254", false},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

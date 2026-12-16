@@ -2,7 +2,7 @@
 # Stop at each checkpoint. Ask the instructor if a command fails.
 # For Cluster Autoscaler follow CLUSTER_AUTOSCALING.md.
 # It requires lab-small, minimum 1 / maximum 3, and a separate setup.
-# Start in the minikube-cloud-lab checkout. See SESSION.md for results and limitations.
+# Start in the unimib-cloudlab checkout. See SESSION.md for results and limitations.
 
 source scripts/configure.sh
 lab up

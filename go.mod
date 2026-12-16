@@ -1,4 +1,4 @@
-module github.com/miciav/minikube-cloud-lab
+module github.com/miciav/unimib-cloudlab
 
 go 1.27.3
 

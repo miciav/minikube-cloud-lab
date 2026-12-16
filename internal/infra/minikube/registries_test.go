@@ -20,7 +20,7 @@ import (
 	"github.com/docker/docker/api/types/mount"
 	"golang.org/x/crypto/bcrypt"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 var registrySpec = infra.RegistrySpec{Name: "corso", PushUser: "push", PushPassword: "push-secret", PullUser: "pull", PullPassword: "pull-secret"}

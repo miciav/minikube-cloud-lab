@@ -2,10 +2,10 @@
 # Run inside the disposable Multipass test VM. sudo simulates the host-side
 # allocation of a single device. Both students' containers run rootless.
 set -euo pipefail
-[[ -f /etc/mcl-multipass-rootless-test && $(id -u) != 0 ]]
+[[ -f /etc/cloudlab-multipass-rootless-test && $(id -u) != 0 ]]
 [[ $(podman info --format '{{.Host.Security.Rootless}}') == true ]]
-image=${UBUNTU_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:26.04}
-backing=$(mktemp "$HOME/mcl-device-XXXXXXXX")
+image=${UBUNTU_IMAGE:-ghcr.io/miciav/unimib-cloudlab/instance-ubuntu:26.04}
+backing=$(mktemp "$HOME/cloudlab-device-XXXXXXXX")
 node=
 loop=
 cleanup() {
@@ -15,7 +15,7 @@ cleanup() {
 }
 trap cleanup EXIT
 truncate -s 64M "$backing"
-node=$(sudo mktemp -d /dev/mcl-disk-XXXXXXXX)
+node=$(sudo mktemp -d /dev/cloudlab-disk-XXXXXXXX)
 loop=$(sudo losetup --find --show "$backing")
 read -r major minor < <(stat -c '%t %T' "$loop")
 # Own a private device node. Leave the system's reusable /dev/loopN permissions intact.

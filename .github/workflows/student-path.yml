@@ -33,12 +33,12 @@ concurrency:
   group: student-path-${{ github.ref }}
   cancel-in-progress: false
 env:
-  CLOUD_IMAGE: minikube-cloud-lab/cloud:dev
-  PORTAL_IMAGE: minikube-cloud-lab/portal:dev
-  LAB_IMAGE: minikube-cloud-lab/lab:dev
-  NFS_IMAGE: minikube-cloud-lab/nfs:dev
-  UBUNTU_IMAGE: minikube-cloud-lab/instance-ubuntu:dev
-  DEBIAN_IMAGE: minikube-cloud-lab/instance-debian:dev
+  CLOUD_IMAGE: unimib-cloudlab/cloud:dev
+  PORTAL_IMAGE: unimib-cloudlab/portal:dev
+  LAB_IMAGE: unimib-cloudlab/lab:dev
+  NFS_IMAGE: unimib-cloudlab/nfs:dev
+  UBUNTU_IMAGE: unimib-cloudlab/instance-ubuntu:dev
+  DEBIAN_IMAGE: unimib-cloudlab/instance-debian:dev
   KUBECTL_VERSION: v1.37.3
 jobs:
   managed-services:
@@ -83,12 +83,12 @@ jobs:
             kubectl get nodes -o json | jq -e 'all(.items[]; .metadata.labels | keys | all(startswith("minikube.k8s.io/") | not))'
           }
           no_minikube_labels
-          lab_subnet="$(docker network inspect minikube-cloud-lab --format '{{(index .IPAM.Config 0).Subnet}}')"
+          lab_subnet="$(docker network inspect unimib-cloudlab --format '{{(index .IPAM.Config 0).Subnet}}')"
           docker exec demo docker info --format '{{json .RegistryConfig.InsecureRegistryCIDRs}}' |
             jq -e --arg subnet "$lab_subnet" 'index($subnet) != null'
           [[ "$(command kubectl config view --minify -o jsonpath='{.clusters[0].cluster.server}')" == https://127.0.0.1:* ]]
           kubectl -n yakd-dashboard rollout status deployment/yakd-dashboard --timeout=5m
-          export TEST_CLUSTER=demo TEST_NETWORK=minikube-cloud-lab
+          export TEST_CLUSTER=demo TEST_NETWORK=unimib-cloudlab
           export TEST_CLOUD_CONTAINER
           TEST_CLOUD_CONTAINER=$(docker compose ps -q cloud)
           export TEST_ARTIFACT_DIR="$RUNNER_TEMP/service-exposure"
@@ -100,7 +100,7 @@ jobs:
           lab uninstall yakd
           kubectl -n yakd-dashboard get service student
           for _ in {1..60}; do
-            ids=$(docker ps -aq --filter "label=minikube-cloud-lab.service-uid=$uid")
+            ids=$(docker ps -aq --filter "label=unimib-cloudlab.service-uid=$uid")
             [[ -n $ids ]] || break
             sleep 1
           done
@@ -190,7 +190,7 @@ jobs:
           echo "$before" | jq -e '.total > 0 and any(.items[]; .kind == "machine")'
           docker compose logs --no-color cloud > cloud-before-reset.log 2>&1 || true
           docker compose down -v
-          if docker volume inspect minikube-cloud-lab-billing >/dev/null 2>&1; then echo 'billing volume survived down -v'; exit 1; fi
+          if docker volume inspect unimib-cloudlab-billing >/dev/null 2>&1; then echo 'billing volume survived down -v'; exit 1; fi
           docker compose up -d cloud
           for _ in $(seq 1 60); do
             if cloud machine-types list; then break; fi
@@ -203,7 +203,7 @@ jobs:
         if: failure() || cancelled()
         run: |
           docker ps -a --no-trunc > containers.txt 2>&1 || true
-          docker network inspect minikube-cloud-lab > network-inspect.json 2>&1 || true
+          docker network inspect unimib-cloudlab > network-inspect.json 2>&1 || true
           docker inspect demo > node-inspect.json 2>&1 || true
           docker compose logs --no-color cloud > cloud.log 2>&1 || true
           for machine in demo demo-m02 demo-m03; do

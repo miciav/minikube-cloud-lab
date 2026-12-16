@@ -38,7 +38,7 @@ import (
 	"k8s.io/minikube/pkg/minikube/sysinit"
 	"k8s.io/minikube/pkg/util"
 
-	"github.com/miciav/minikube-cloud-lab/internal/serviceexposure"
+	"github.com/miciav/unimib-cloudlab/internal/serviceexposure"
 )
 
 // An explicit finite limit avoids ambiguous zero/unlimited PID handling in compatible engines.

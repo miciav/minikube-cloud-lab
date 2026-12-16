@@ -4,26 +4,26 @@ services:
     labels:
       io.course.console.project: ${COMPOSE_PROJECT_NAME}
     restart: always
-    image: ${CLOUD_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/cloud:latest}
+    image: ${CLOUD_IMAGE:-ghcr.io/miciav/unimib-cloudlab/cloud:latest}
     command: [serve, --data-dir, /data, --api, '0.0.0.0:8080']
     user: '0:0'
     security_opt: [label=disable]
     ports: ['127.0.0.1:8080:8080']
     environment:
-      CLOUD_COURSE_PROJECT: ${CLOUD_COURSE_PROJECT:-mcl}
+      CLOUD_COURSE_PROJECT: ${CLOUD_COURSE_PROJECT:-cloudlab}
       CLOUD_INSTANCE_LB_URL: http://instance-lb:8082
       CLOUD_INSTANCE_METRICS_URL: http://instance-metrics:9090
       CLOUD_INSTANCE_AUTOSCALER_URL: http://127.0.0.1:8085
-      CLOUD_DISK_VOLUME: minikube-cloud-lab-rootless-disks
+      CLOUD_DISK_VOLUME: unimib-cloudlab-rootless-disks
       CLOUD_BILLING_DIR: /data/billing
-      CLOUD_REGISTRY_VOLUME: minikube-cloud-lab-rootless-registries
+      CLOUD_REGISTRY_VOLUME: unimib-cloudlab-rootless-registries
       CLOUD_ROOTLESS: 'true'
-      CLOUD_STORAGE_VOLUME: minikube-cloud-lab-rootless-storage
+      CLOUD_STORAGE_VOLUME: unimib-cloudlab-rootless-storage
       CLOUD_STORAGE_CAPACITY: ${CLOUD_STORAGE_CAPACITY:-20Gi}
-      CLOUD_DOCKER_NETWORK: minikube-cloud-lab-rootless
+      CLOUD_DOCKER_NETWORK: unimib-cloudlab-rootless
       CLOUD_DOCKER_IP: ${CLOUD_DOCKER_IP:-172.30.0.254}
-      CLOUD_DEBIAN_IMAGE: ${DEBIAN_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/instance-debian:12}
-      CLOUD_UBUNTU_IMAGE: ${UBUNTU_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:26.04}
+      CLOUD_DEBIAN_IMAGE: ${DEBIAN_IMAGE:-ghcr.io/miciav/unimib-cloudlab/instance-debian:12}
+      CLOUD_UBUNTU_IMAGE: ${UBUNTU_IMAGE:-ghcr.io/miciav/unimib-cloudlab/instance-ubuntu:26.04}
     networks:
       portal: {}
       lab:
@@ -38,7 +38,7 @@ services:
       - kube:/kube
       - storage:/data/storage
   portal:
-    image: ${PORTAL_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/portal:latest}
+    image: ${PORTAL_IMAGE:-ghcr.io/miciav/unimib-cloudlab/portal:latest}
     profiles: [portal]
     depends_on: [cloud]
     ports: ["127.0.0.1:3000:3000"]
@@ -46,7 +46,7 @@ services:
     restart: always
   lab:
     security_opt: [label=disable]
-    image: ${LAB_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/lab:latest}
+    image: ${LAB_IMAGE:-ghcr.io/miciav/unimib-cloudlab/lab:latest}
     profiles: [tools]
     user: '0:0'
     network_mode: service:cloud
@@ -55,7 +55,7 @@ services:
     volumes: [state:/data:ro]
   kubectl-forward:
     security_opt: [label=disable]
-    image: ${LAB_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/lab:latest}
+    image: ${LAB_IMAGE:-ghcr.io/miciav/unimib-cloudlab/lab:latest}
     profiles: [tools]
     user: '0:0'
     networks: [lab]
@@ -69,7 +69,7 @@ services:
     network_mode: service:cloud
     depends_on: [cloud]
     labels:
-      io.course.monitoring.scope: ${CLOUD_COURSE_PROJECT:-mcl}
+      io.course.monitoring.scope: ${CLOUD_COURSE_PROJECT:-cloudlab}
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=1d", "--web.listen-address=127.0.0.1:9092"]
     volumes:
       - ./lab/services/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro,z
@@ -104,7 +104,7 @@ services:
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=1d"]
   instance-autoscaler:
     security_opt: [label=disable]
-    image: localhost/minikube-cloud-lab/instance-autoscaler:local
+    image: localhost/unimib-cloudlab/instance-autoscaler:local
     build: ./tools/instance-autoscaler
     profiles: [instance-autoscaling]
     restart: always
@@ -114,7 +114,7 @@ services:
 networks:
   portal: {}
   lab:
-    name: minikube-cloud-lab-rootless
+    name: unimib-cloudlab-rootless
     driver: bridge
     ipam:
       config:
@@ -123,17 +123,17 @@ networks:
 volumes:
   monitoring-history:
     labels:
-      io.course.monitoring.scope: ${CLOUD_COURSE_PROJECT:-mcl}
+      io.course.monitoring.scope: ${CLOUD_COURSE_PROJECT:-cloudlab}
   autoscaling:
   registries:
-    name: minikube-cloud-lab-rootless-registries
+    name: unimib-cloudlab-rootless-registries
   billing:
-    name: minikube-cloud-lab-rootless-billing
+    name: unimib-cloudlab-rootless-billing
   instance-disks:
-    name: minikube-cloud-lab-rootless-disks
+    name: unimib-cloudlab-rootless-disks
   state:
-    name: minikube-cloud-lab-rootless-state
+    name: unimib-cloudlab-rootless-state
   kube:
-    name: minikube-cloud-lab-rootless-kube
+    name: unimib-cloudlab-rootless-kube
   storage:
-    name: minikube-cloud-lab-rootless-storage
+    name: unimib-cloudlab-rootless-storage

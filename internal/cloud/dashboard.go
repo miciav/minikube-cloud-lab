@@ -9,7 +9,7 @@ import (
 	"k8s.io/client-go/kubernetes"
 	"k8s.io/client-go/rest"
 
-	"github.com/miciav/minikube-cloud-lab/internal/serviceexposure"
+	"github.com/miciav/unimib-cloudlab/internal/serviceexposure"
 )
 
 // DashboardEndpoint identifies only the existing localhost relay, never an arbitrary URL.

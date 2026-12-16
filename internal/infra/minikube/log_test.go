@@ -10,7 +10,7 @@ import (
 	"k8s.io/klog/v2"
 	"k8s.io/minikube/pkg/minikube/out"
 
-	backend "github.com/miciav/minikube-cloud-lab/internal/infra/minikube"
+	backend "github.com/miciav/unimib-cloudlab/internal/infra/minikube"
 )
 
 func TestInfrastructureDetailsAreHiddenAtDefaultLogLevel(t *testing.T) {

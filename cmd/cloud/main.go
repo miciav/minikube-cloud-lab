@@ -9,7 +9,7 @@ import (
 	"os/signal"
 	"syscall"
 
-	"github.com/miciav/minikube-cloud-lab/internal/cli"
+	"github.com/miciav/unimib-cloudlab/internal/cli"
 )
 
 func main() {

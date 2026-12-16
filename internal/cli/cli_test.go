@@ -20,10 +20,10 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	clientapi "k8s.io/client-go/tools/clientcmd/api"
 
-	"github.com/miciav/minikube-cloud-lab/internal/api"
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
-	"github.com/miciav/minikube-cloud-lab/internal/infra/fake"
+	"github.com/miciav/unimib-cloudlab/internal/api"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra/fake"
 )
 
 func setup(t *testing.T, backend infra.Infra) (*cloud.Service, string) {

@@ -17,7 +17,7 @@ import (
 	"k8s.io/apimachinery/pkg/util/yaml"
 	"k8s.io/client-go/dynamic"
 
-	"github.com/miciav/minikube-cloud-lab/lab/manifests"
+	"github.com/miciav/unimib-cloudlab/lab/manifests"
 )
 
 func readObjects(paths []string) ([]*unstructured.Unstructured, error) {

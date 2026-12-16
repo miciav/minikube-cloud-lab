@@ -1,4 +1,4 @@
-module github.com/miciav/minikube-cloud-lab/tools/kubectl
+module github.com/miciav/unimib-cloudlab/tools/kubectl
 
 go 1.27.3
 

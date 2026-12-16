@@ -25,7 +25,7 @@ import (
 
 	"golang.org/x/crypto/ssh"
 
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
 )
 
 func authorizedLine(key ssh.PublicKey) string {

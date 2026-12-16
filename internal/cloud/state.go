@@ -10,7 +10,7 @@ import (
 	"slices"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/atomicfile"
+	"github.com/miciav/unimib-cloudlab/internal/atomicfile"
 )
 
 // ClusterStatus describes the cluster lifecycle.

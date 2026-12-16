@@ -11,4 +11,4 @@ docker run --rm --network none \
   --device-cgroup-rule 'c 10:237 rwm' \
   -e CLOUD_STORAGE_MOUNT_TEST=1 \
   --mount "type=bind,src=$storage_test_dir/backend.test,dst=/backend.test,readonly" \
-  --entrypoint /backend.test "${NFS_IMAGE:-minikube-cloud-lab/nfs:dev}" -test.v
+  --entrypoint /backend.test "${NFS_IMAGE:-unimib-cloudlab/nfs:dev}" -test.v

@@ -17,12 +17,12 @@ import (
 	"github.com/docker/docker/api/types/volume"
 	dockerclient "github.com/docker/docker/client"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 const (
-	imageLabel        = "minikube-cloud-lab.image"
-	imageHelperPrefix = "mcl-imgbuild-"
+	imageLabel        = "unimib-cloudlab.image"
+	imageHelperPrefix = "cloudlab-imgbuild-"
 	// copyVar runs in a helper with the source /var read-only at /mnt/from-var and the
 	// target volume at /var; cp -a keeps owners, modes, links, xattrs and device nodes.
 	copyVar = "cp -a /mnt/from-var/. /var/"
@@ -31,14 +31,14 @@ const (
 	// ROOT prefixes every path for tests and is empty in production.
 	sanitizeImage = `set -eu
 R=${ROOT:-}
-disks="$R/var/lib/mcl-disk-images"
+disks="$R/var/lib/cloudlab-disk-images"
 [ ! -d "$disks" ] || find "$disks" -mindepth 1 -delete
-rm -rf "$R"/etc/ssh/ssh_host_* "$R"/etc/cloud/mcl-seed/* "$R/etc/cloud/cloud.cfg.d/99-mcl.cfg"
+rm -rf "$R"/etc/ssh/ssh_host_* "$R"/etc/cloud/cloudlab-seed/* "$R/etc/cloud/cloud.cfg.d/99-cloudlab.cfg"
 if [ "$(cat "$R/etc/cloud/ds-identify.cfg" 2>/dev/null)" = "policy: enabled" ]; then printf 'policy: disabled\n' > "$R/etc/cloud/ds-identify.cfg"; fi
 keys="$R/home/$SSH_USER/.ssh/authorized_keys"
 if [ -f "$keys" ]; then
-	grep -vxF -e "$SOURCE_KEY" "$keys" > "$keys.mcl" || [ $? -eq 1 ]
-	cat "$keys.mcl" > "$keys" && rm -f "$keys.mcl"
+	grep -vxF -e "$SOURCE_KEY" "$keys" > "$keys.cloudlab" || [ $? -eq 1 ]
+	cat "$keys.cloudlab" > "$keys" && rm -f "$keys.cloudlab"
 fi
 if command -v cloud-init >/dev/null; then cloud-init clean --logs; fi
 : > "$R/etc/machine-id"
@@ -51,8 +51,8 @@ fi`
 
 var _ infra.Images = (*Infra)(nil)
 
-func imageRef(name string) string    { return "localhost/minikube-cloud-lab/image-" + name + ":latest" }
-func imageVolume(name string) string { return "mcl-image-" + name + "-var" }
+func imageRef(name string) string    { return "localhost/unimib-cloudlab/image-" + name + ":latest" }
+func imageVolume(name string) string { return "cloudlab-image-" + name + "-var" }
 func imageHelper(name string) string { return imageHelperPrefix + name }
 
 // helperContainer idles offline with an instance's privileges, so the copy can recreate

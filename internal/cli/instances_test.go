@@ -7,9 +7,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/miciav/minikube-cloud-lab/internal/api"
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
-	"github.com/miciav/minikube-cloud-lab/internal/infra/fake"
+	"github.com/miciav/unimib-cloudlab/internal/api"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/infra/fake"
 )
 
 func TestImagesList(t *testing.T) {

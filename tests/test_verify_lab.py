@@ -211,7 +211,7 @@ class VerificationTest(unittest.TestCase):
         self.suite.wait = lambda description, predicate, **kwargs: predicate() if "cleanup" in description else None
         self.suite.services()
         for call in self.suite.run.call_args_list:
-            self.assertIn("label=minikube-cloud-lab.service-uid=owned-uid", call.args[0])
+            self.assertIn("label=unimib-cloudlab.service-uid=owned-uid", call.args[0])
 
     def test_full_lifecycle_orders_start_tests_cleanup_and_shutdown(self):
         self.suite.args.cluster = None
@@ -249,7 +249,7 @@ class VerificationTest(unittest.TestCase):
 
     def test_shutdown_preserves_foreign_clusters_and_volumes(self):
         self.suite.stop_platform = True
-        self.suite.project_label = "io.podman.compose.project=minikube-cloud-lab"
+        self.suite.project_label = "io.podman.compose.project=unimib-cloudlab"
         self.suite.api = Mock(return_value=[{"name": "someone-else"}])
         self.suite.run = Mock(return_value="")
         with self.assertRaisesRegex(RuntimeError, "keeping management"):
@@ -260,7 +260,7 @@ class VerificationTest(unittest.TestCase):
         down = self.suite.run.call_args_list[0].args[0]
         self.assertEqual(down[-3:], ["--profile", "tools", "down"])
         self.assertNotIn("-v", down)
-        self.assertIn("label=io.podman.compose.project=minikube-cloud-lab", self.suite.run.call_args_list[1].args[0])
+        self.assertIn("label=io.podman.compose.project=unimib-cloudlab", self.suite.run.call_args_list[1].args[0])
 
     def test_shutdown_rejects_unverified_start(self):
         self.suite.run = Mock()
@@ -331,7 +331,7 @@ class VerificationTest(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "volume"):
             self.suite.instances()
         volume_checks = [c.args[0] for c in self.suite.run.call_args_list if c.args[0][1] == "volume"]
-        self.assertTrue(volume_checks and "label=minikube-cloud-lab.instance=" + self.suite.name + "-a" in volume_checks[0])
+        self.assertTrue(volume_checks and "label=unimib-cloudlab.instance=" + self.suite.name + "-a" in volume_checks[0])
 
     def test_instance_cleanup_failure_still_cleans_volumes(self):
         self.suite.created_instances = ["x-a"]

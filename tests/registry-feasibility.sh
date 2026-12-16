@@ -12,10 +12,10 @@ DISTRIBUTION_IMAGE=${DISTRIBUTION_IMAGE:-docker.io/library/registry:3.0.0@sha256
 HTTPD_IMAGE=${HTTPD_IMAGE:-docker.io/library/httpd:2.4.71-alpine@sha256:32bd0639bcc4917ef1fd9363a1d9dd2dd9c498565118b062a10d51e43a5c3a24}
 BUSYBOX_IMAGE=${BUSYBOX_IMAGE:-docker.io/library/busybox:1.37.0@sha256:a7dbc319b1438115a207e11930dc4bb3e643dcb3ec0bdd694bb36cd8fad289ec}
 FEAS_SUBNET=${FEAS_SUBNET:-172.30.12.0/24}
-net=mcl-registry-feasibility
+net=cloudlab-registry-feasibility
 base=${FEAS_SUBNET%.*/*}
 ip_a=$base.200 ip_b=$base.201
-reg=mcl-registry-probe data=mcl-registry-probe-data
+reg=cloudlab-registry-probe data=cloudlab-registry-probe-data
 host=probe.registry:5000
 push_pw=push-secret pull_pw=pull-secret
 case $RUNTIME in
@@ -24,12 +24,12 @@ podman) apparmor=() exec_opt=:exec ;;
 *) echo "RUNTIME must be docker or podman" >&2; exit 2 ;;
 esac
 
-for n in mcl-vm-ra mcl-vm-rb $reg; do
+for n in cloudlab-vm-ra cloudlab-vm-rb $reg; do
     if $RUNTIME container inspect "$n" >/dev/null 2>&1; then
         echo "container $n already exists; remove it before running the probe" >&2; exit 2
     fi
 done
-for v in mcl-vm-ra mcl-vm-rb $data; do
+for v in cloudlab-vm-ra cloudlab-vm-rb $data; do
     if $RUNTIME volume inspect "$v" >/dev/null 2>&1; then
         echo "volume $v already exists; remove it before running the probe" >&2; exit 2
     fi
@@ -39,8 +39,8 @@ if $RUNTIME network inspect "$net" >/dev/null 2>&1; then
 fi
 conf=$(mktemp -d)
 cleanup() {
-    $RUNTIME rm -f mcl-vm-ra mcl-vm-rb "$reg" >/dev/null 2>&1 || true
-    $RUNTIME volume rm -f mcl-vm-ra mcl-vm-rb "$data" >/dev/null 2>&1 || true
+    $RUNTIME rm -f cloudlab-vm-ra cloudlab-vm-rb "$reg" >/dev/null 2>&1 || true
+    $RUNTIME volume rm -f cloudlab-vm-ra cloudlab-vm-rb "$data" >/dev/null 2>&1 || true
     $RUNTIME network rm "$net" >/dev/null 2>&1 || true
     rm -rf "$conf"
 }
@@ -54,8 +54,8 @@ check() {
     local name=$1 out; shift
     if out=$("$@" 2>&1); then pass "$name"; grep '^INFO' <<<"$out" || true; else fail "$name" "$(tail -n 5 <<<"$out")"; fi
 }
-ex() { local n=$1; shift; $RUNTIME exec "mcl-vm-r$n" "$@"; }
-exi() { local n=$1; shift; $RUNTIME exec -i "mcl-vm-r$n" "$@"; }
+ex() { local n=$1; shift; $RUNTIME exec "cloudlab-vm-r$n" "$@"; }
+exi() { local n=$1; shift; $RUNTIME exec -i "cloudlab-vm-r$n" "$@"; }
 booted() {
     local state
     for _ in $(seq 60); do
@@ -68,11 +68,11 @@ booted() {
 $RUNTIME network create --subnet "$FEAS_SUBNET" --gateway "$base.1" "$net" >/dev/null
 for pair in "a $ip_a" "b $ip_b"; do
     read -r n ip <<<"$pair"
-    $RUNTIME volume create "mcl-vm-r$n" >/dev/null
-    $RUNTIME run -d -t --name "mcl-vm-r$n" --hostname "r$n" --privileged \
+    $RUNTIME volume create "cloudlab-vm-r$n" >/dev/null
+    $RUNTIME run -d -t --name "cloudlab-vm-r$n" --hostname "r$n" --privileged \
         --security-opt seccomp=unconfined "${apparmor[@]}" \
         --tmpfs /tmp --tmpfs /run -v /lib/modules:/lib/modules:ro \
-        -v "mcl-vm-r$n:/var$exec_opt" -e "container=$RUNTIME" \
+        -v "cloudlab-vm-r$n:/var$exec_opt" -e "container=$RUNTIME" \
         --cpu-period 100000 --cpu-quota 200000 --memory 2048m --memory-swap 2048m --pids-limit 4096 \
         --stop-signal SIGRTMIN+3 --network "$net" --ip "$ip" "$KICBASE_IMAGE" >/dev/null
 done

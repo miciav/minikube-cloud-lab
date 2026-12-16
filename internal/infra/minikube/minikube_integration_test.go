@@ -14,8 +14,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
-	backend "github.com/miciav/minikube-cloud-lab/internal/infra/minikube"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
+	backend "github.com/miciav/unimib-cloudlab/internal/infra/minikube"
 	corev1 "k8s.io/api/core/v1"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"

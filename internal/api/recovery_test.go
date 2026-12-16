@@ -6,7 +6,7 @@ import (
 	"net/http/httptest"
 	"testing"
 
-	"github.com/miciav/minikube-cloud-lab/internal/api"
+	"github.com/miciav/unimib-cloudlab/internal/api"
 )
 
 func TestForeignHostCannotDownloadCredentials(t *testing.T) {

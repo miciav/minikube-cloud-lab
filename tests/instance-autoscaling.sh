@@ -39,11 +39,11 @@ inventory_empty() {
     rows=$("$runtime" "$@") && [ -z "$rows" ]
 }
 old_target_gone() {
-    inventory_empty ps -aq --filter "label=minikube-cloud-lab.instance=$1" && member >/dev/null
+    inventory_empty ps -aq --filter "label=unimib-cloudlab.instance=$1" && member >/dev/null
 }
 all_removed() {
-    inventory_empty ps -aq --filter "label=minikube-cloud-lab.instance-group=$1" &&
-        inventory_empty volume ls -q --filter "label=minikube-cloud-lab.instance-group=$1"
+    inventory_empty ps -aq --filter "label=unimib-cloudlab.instance-group=$1" &&
+        inventory_empty volume ls -q --filter "label=unimib-cloudlab.instance-group=$1"
 }
 operation_done() {
     local state

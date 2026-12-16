@@ -14,9 +14,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
-	"github.com/miciav/minikube-cloud-lab/internal/infra/fake"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra/fake"
 )
 
 // stuckRegistries holds every registry create until release closes.

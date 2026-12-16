@@ -15,7 +15,7 @@ import (
 	"k8s.io/client-go/tools/clientcmd"
 	clientapi "k8s.io/client-go/tools/clientcmd/api"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 func TestExposureUsesPrivateManagedContext(t *testing.T) {
@@ -67,7 +67,7 @@ func TestDeleteExposureWithoutProfile(t *testing.T) {
 					if !strings.Contains(r.URL.Query().Get("filters"), "isolated-net") {
 						t.Error("missing network ownership")
 					}
-					_ = json.NewEncoder(w).Encode([]any{map[string]any{"Id": "relay", "Labels": map[string]string{"minikube-cloud-lab.service-proxy": "true", "minikube-cloud-lab.cluster": "demo", "minikube-cloud-lab.service-uid": "one", "minikube-cloud-lab.network": "isolated-net"}}})
+					_ = json.NewEncoder(w).Encode([]any{map[string]any{"Id": "relay", "Labels": map[string]string{"unimib-cloudlab.service-proxy": "true", "unimib-cloudlab.cluster": "demo", "unimib-cloudlab.service-uid": "one", "unimib-cloudlab.network": "isolated-net"}}})
 					return
 				}
 				if r.Method == http.MethodDelete && strings.HasSuffix(r.URL.Path, "/containers/relay") {

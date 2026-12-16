@@ -86,7 +86,7 @@ source "$CONFIG_TEST_SCRIPT" || exit
 	if err != nil {
 		t.Fatalf("configure: %s (%v)", out, err)
 	}
-	for _, name := range []string{".kube", ".minikube-cloud-lab"} {
+	for _, name := range []string{".kube", ".unimib-cloudlab"} {
 		if info, err := os.Stat(filepath.Join(f.taskHome, name)); err != nil || !info.IsDir() {
 			t.Fatalf("missing %s: %v", name, err)
 		}
@@ -651,7 +651,7 @@ lab uninstall instance-autoscaling
 			compose("exec", "-T", "cloud", "cloud", "groups", "create", "web", "--bootstrap", "-")
 			compose("exec", "-T", "cloud", "cloud", "instance-autoscaling", "begin-removal")
 			if runtime == "podman" {
-				want = append(want, "ps", "--filter", "network=minikube-cloud-lab-rootless", "--filter", "label=com.docker.compose.service=cloud", "--format", `{{.Label "com.docker.compose.project"}}`)
+				want = append(want, "ps", "--filter", "network=unimib-cloudlab-rootless", "--filter", "label=com.docker.compose.service=cloud", "--format", `{{.Label "com.docker.compose.project"}}`)
 				want = append(want, "ps", "-a", "--filter", "label=com.docker.compose.project=fixture-project", "--format", `{{.ID}} {{.Label "com.docker.compose.service"}}`)
 				want = append(want, "rm", "--ignore", "-f", "-v", "lb-id", "metrics-id", "policy-id")
 			} else {
@@ -826,7 +826,7 @@ lab down`, "CONFIG_TEST_LEFTOVERS=1")
 			if strings.Contains(strings.Join(args, " "), "down -v") {
 				t.Fatalf("lab down erased data with clusters left: %q", args)
 			}
-			if !reflect.DeepEqual(args[:5], []string{"ps", "-a", "--filter", "network=minikube-cloud-lab", "--filter"}) {
+			if !reflect.DeepEqual(args[:5], []string{"ps", "-a", "--filter", "network=unimib-cloudlab", "--filter"}) {
 				t.Fatalf("leftover query: %q", args)
 			}
 			if err := os.Remove(f.dockerLog); err != nil {
@@ -899,7 +899,7 @@ lab status yakd`)
 				t.Fatalf("wrappers: %s (%v)", out, err)
 			}
 			data, _ := os.ReadFile(log) // #nosec G304 -- log path under t.TempDir.
-			want := "CLOUD_IMAGE=ghcr.io/miciav/minikube-cloud-lab/cloud:v2026.12.01 LAB_IMAGE=ghcr.io/miciav/minikube-cloud-lab/lab:v2026.12.01 UBUNTU_IMAGE=ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:v2026.12.01"
+			want := "CLOUD_IMAGE=ghcr.io/miciav/unimib-cloudlab/cloud:v2026.12.01 LAB_IMAGE=ghcr.io/miciav/unimib-cloudlab/lab:v2026.12.01 UBUNTU_IMAGE=ghcr.io/miciav/unimib-cloudlab/instance-ubuntu:v2026.12.01"
 			lines := strings.Split(strings.TrimSpace(string(data)), "\n")
 			if len(lines) != 2 || lines[0] != want || lines[1] != want {
 				t.Fatalf("image env: %q", lines)
@@ -924,7 +924,7 @@ LAB_IMAGE=example/lab:dev labcompose ps`)
 		t.Fatalf("overrides: %s (%v)", out, err)
 	}
 	data, _ := os.ReadFile(log) // #nosec G304 -- log path under t.TempDir.
-	want := "CLOUD_IMAGE=unset LAB_IMAGE=example/lab:dev UBUNTU_IMAGE=ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:v2026.12.01"
+	want := "CLOUD_IMAGE=unset LAB_IMAGE=example/lab:dev UBUNTU_IMAGE=ghcr.io/miciav/unimib-cloudlab/instance-ubuntu:v2026.12.01"
 	if got := strings.TrimSpace(string(data)); got != want {
 		t.Fatalf("overrides: %q want %q", got, want)
 	}
@@ -960,9 +960,9 @@ if [ "$1" = info ]; then case "$*" in *Host.Security.Rootless*) exit 1;; esac; e
 printf '%s\000' "$@" >> "$CONFIG_TEST_DOCKER_LOG"
 if [ "$1" = rmi ]; then shift; printf '%s\n' "$@" > "$CONFIG_TEST_DOCKER_LOG.rmi"; fi
 case "$*" in
-  images*) printf '%s\n' ghcr.io/miciav/minikube-cloud-lab/cloud:latest ghcr.io/miciav/minikube-cloud-lab/cloud:v2026.12.01 \
-      ghcr.io/miciav/minikube-cloud-lab/lab:sha-abc example/cloud:dev ghcr.io/miciav/minikube-cloud-lab/nfs:v2026.12.01 \
-      'ghcr.io/miciav/minikube-cloud-lab/portal:<none>' ;;
+  images*) printf '%s\n' ghcr.io/miciav/unimib-cloudlab/cloud:latest ghcr.io/miciav/unimib-cloudlab/cloud:v2026.12.01 \
+      ghcr.io/miciav/unimib-cloudlab/lab:sha-abc example/cloud:dev ghcr.io/miciav/unimib-cloudlab/nfs:v2026.12.01 \
+      'ghcr.io/miciav/unimib-cloudlab/portal:<none>' ;;
   *' up -d cloud') [ -z "${CONFIG_TEST_UP_FAILS:-}" ] || exit 1 ;;
 esac
 `
@@ -991,7 +991,7 @@ lab up`)
 			if err != nil || !strings.Contains(string(out), "Cloud ready.") {
 				t.Fatalf("lab up: %s (%v)", out, err)
 			}
-			want := []string{"ghcr.io/miciav/minikube-cloud-lab/cloud:latest", "ghcr.io/miciav/minikube-cloud-lab/lab:sha-abc"}
+			want := []string{"ghcr.io/miciav/unimib-cloudlab/cloud:latest", "ghcr.io/miciav/unimib-cloudlab/lab:sha-abc"}
 			if got := rmiArgs(t, f); !reflect.DeepEqual(got, want) {
 				t.Fatalf("rmi %q want %q", got, want)
 			}
@@ -1003,15 +1003,15 @@ func TestLabUpKeepsOverriddenImages(t *testing.T) {
 	f := newConfigurationFixture(t)
 	pruneStub(t, f)
 	writeVersion(t, f, "2026.12.01")
-	if err := os.WriteFile(filepath.Join(f.root, ".env"), []byte("CLOUD_IMAGE='ghcr.io/miciav/minikube-cloud-lab/cloud:latest'\n"), 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(f.root, ".env"), []byte("CLOUD_IMAGE='ghcr.io/miciav/unimib-cloudlab/cloud:latest'\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	if out, err := f.run(t, `source "$CONFIG_TEST_SCRIPT" >/dev/null || exit
-LAB_IMAGE=ghcr.io/miciav/minikube-cloud-lab/lab:sha-abc lab up`); err != nil {
+LAB_IMAGE=ghcr.io/miciav/unimib-cloudlab/lab:sha-abc lab up`); err != nil {
 		t.Fatalf("lab up: %s (%v)", out, err)
 	}
 	// The overrides are the selected images; only the unselected cloud:v<VERSION> goes.
-	if got := rmiArgs(t, f); !reflect.DeepEqual(got, []string{"ghcr.io/miciav/minikube-cloud-lab/cloud:v2026.12.01"}) {
+	if got := rmiArgs(t, f); !reflect.DeepEqual(got, []string{"ghcr.io/miciav/unimib-cloudlab/cloud:v2026.12.01"}) {
 		t.Fatalf("rmi %q", got)
 	}
 }
@@ -1053,7 +1053,7 @@ lab install portal`); err != nil {
 	}
 	data, _ := os.ReadFile(log) // #nosec G304 -- log path under t.TempDir.
 	got := strings.TrimSpace(string(data))
-	if !strings.HasPrefix(got, "PORTAL_IMAGE=ghcr.io/miciav/minikube-cloud-lab/portal:v2026.12.01 CLOUD_IMAGE=ghcr.io/miciav/minikube-cloud-lab/cloud:v2026.12.01 RUNTIME=docker ARGS=") ||
+	if !strings.HasPrefix(got, "PORTAL_IMAGE=ghcr.io/miciav/unimib-cloudlab/portal:v2026.12.01 CLOUD_IMAGE=ghcr.io/miciav/unimib-cloudlab/cloud:v2026.12.01 RUNTIME=docker ARGS=") ||
 		!strings.HasSuffix(got, "console-module.py install portal") {
 		t.Fatalf("console module env: %q", got)
 	}

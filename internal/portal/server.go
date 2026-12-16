@@ -9,7 +9,7 @@ import (
 	"path"
 	"strings"
 
-	"github.com/miciav/minikube-cloud-lab/internal/api"
+	"github.com/miciav/unimib-cloudlab/internal/api"
 )
 
 // NewServer exposes assets and the cloud API without giving the browser infrastructure credentials.

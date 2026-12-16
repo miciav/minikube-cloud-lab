@@ -14,7 +14,7 @@ import (
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/apimachinery/pkg/apis/meta/v1/unstructured"
 
-	"github.com/miciav/minikube-cloud-lab/internal/api"
+	"github.com/miciav/unimib-cloudlab/internal/api"
 )
 
 func moduleStatus(factory connector, path, kubeContext *string, files []string) *cobra.Command {

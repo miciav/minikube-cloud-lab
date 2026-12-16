@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/miciav/minikube-cloud-lab/internal/infra/fake"
+	"github.com/miciav/unimib-cloudlab/internal/infra/fake"
 )
 
 func TestResizeClusterPreservesExistingCluster(t *testing.T) {

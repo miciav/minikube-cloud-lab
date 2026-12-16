@@ -6,7 +6,7 @@ set -euo pipefail
 RUNTIME=${RUNTIME:-docker}
 KICBASE_IMAGE=${KICBASE_IMAGE:-gcr.io/k8s-minikube/kicbase:v0.0.51@sha256:4a1c825b61479e6c898851ea66f13c620aaeab6002746e95067fc2c4b38a0b24}
 FEAS_SUBNET=${FEAS_SUBNET:-172.30.8.0/23}
-net=mcl-feasibility
+net=cloudlab-feasibility
 base=${FEAS_SUBNET%.*/*}
 ip_a=$base.200 ip_b=$base.201
 case $RUNTIME in
@@ -16,23 +16,23 @@ podman) apparmor=() exec_opt=:exec ;;
 esac
 
 for n in a b; do
-    if $RUNTIME container inspect "mcl-vm-$n" >/dev/null 2>&1 || $RUNTIME volume inspect "mcl-vm-$n" >/dev/null 2>&1; then
-        echo "mcl-vm-$n already exists; remove it before running the probe" >&2; exit 2
+    if $RUNTIME container inspect "cloudlab-vm-$n" >/dev/null 2>&1 || $RUNTIME volume inspect "cloudlab-vm-$n" >/dev/null 2>&1; then
+        echo "cloudlab-vm-$n already exists; remove it before running the probe" >&2; exit 2
     fi
 done
 if $RUNTIME network inspect "$net" >/dev/null 2>&1; then
     echo "network $net already exists; remove it before running the probe" >&2; exit 2
 fi
 cleanup() {
-    $RUNTIME rm -f mcl-vm-a mcl-vm-b >/dev/null 2>&1 || true
-    $RUNTIME volume rm -f mcl-vm-a mcl-vm-b >/dev/null 2>&1 || true
+    $RUNTIME rm -f cloudlab-vm-a cloudlab-vm-b >/dev/null 2>&1 || true
+    $RUNTIME volume rm -f cloudlab-vm-a cloudlab-vm-b >/dev/null 2>&1 || true
     $RUNTIME network rm "$net" >/dev/null 2>&1 || true
 }
 trap cleanup EXIT
 
 fail() { echo "FAIL $1: $2" >&2; exit 1; }
 pass() { echo "PASS $1"; }
-ex() { local n=$1; shift; $RUNTIME exec "mcl-vm-$n" "$@"; }
+ex() { local n=$1; shift; $RUNTIME exec "cloudlab-vm-$n" "$@"; }
 booted() {
     local state
     # After a restart the entrypoint runs before systemd, and D-Bus starts after it:
@@ -51,14 +51,14 @@ booted() {
 $RUNTIME network create --subnet "$FEAS_SUBNET" --gateway "$base.1" "$net" >/dev/null
 for pair in "a $ip_a" "b $ip_b"; do
     read -r n ip <<<"$pair"
-    $RUNTIME volume create "mcl-vm-$n" >/dev/null
-    $RUNTIME run -d -t --name "mcl-vm-$n" --hostname "$n" --privileged \
+    $RUNTIME volume create "cloudlab-vm-$n" >/dev/null
+    $RUNTIME run -d -t --name "cloudlab-vm-$n" --hostname "$n" --privileged \
         --security-opt seccomp=unconfined "${apparmor[@]}" \
         --tmpfs /tmp --tmpfs /run -v /lib/modules:/lib/modules:ro \
-        -v "mcl-vm-$n:/var$exec_opt" -e "container=$RUNTIME" \
+        -v "cloudlab-vm-$n:/var$exec_opt" -e "container=$RUNTIME" \
         --cpu-period 100000 --cpu-quota 200000 --memory 2048m --memory-swap 2048m --pids-limit 4096 \
         --stop-signal SIGRTMIN+3 --network "$net" --ip "$ip" \
-        --label "minikube-cloud-lab.instance=$n" "$KICBASE_IMAGE" >/dev/null
+        --label "unimib-cloudlab.instance=$n" "$KICBASE_IMAGE" >/dev/null
 done
 
 booted a
@@ -68,7 +68,7 @@ booted b
 for n in a b; do
     ex "$n" sh -c 'rm -f /etc/machine-id /var/lib/dbus/machine-id && systemd-machine-id-setup >/dev/null && systemctl restart systemd-journald'
     if [ "$RUNTIME" = podman ]; then
-        mac=$($RUNTIME inspect -f "{{(index .NetworkSettings.Networks \"$net\").MacAddress}}" "mcl-vm-$n")
+        mac=$($RUNTIME inspect -f "{{(index .NetworkSettings.Networks \"$net\").MacAddress}}" "cloudlab-vm-$n")
         ex "$n" sh -c "mkdir -p /etc/systemd/network && printf '[Match]\nOriginalName=eth0\n[Link]\nMACAddressPolicy=none\nMACAddress=%s\n' '$mac' > /etc/systemd/network/10-cloud-lab.link && ip link set dev eth0 address '$mac'"
     fi
 done
@@ -90,10 +90,10 @@ pass "instance network, DNS and Internet"
 
 ex a sh -c 'echo persisted > /home/docker/persist'
 started=$(date +%s)
-$RUNTIME stop -t 30 mcl-vm-a >/dev/null
+$RUNTIME stop -t 30 cloudlab-vm-a >/dev/null
 elapsed=$(($(date +%s) - started))
 [ "$elapsed" -lt 30 ] || fail "clean stop" "stop took ${elapsed}s (systemd ignored the stop signal)"
-$RUNTIME start mcl-vm-a >/dev/null
+$RUNTIME start cloudlab-vm-a >/dev/null
 booted a
 [ "$(ex a cat /home/docker/persist)" = persisted ] || fail "persistence" "/home/docker/persist lost"
 ex a docker image inspect hello-world >/dev/null || fail "persistence" "Docker image in /var lost"

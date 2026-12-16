@@ -40,10 +40,10 @@ def main():
     if action not in ("purge", "client") and args.args:
         parser.error("unexpected arguments")
     runtime = os.environ["CLOUD_RUNTIME"]
-    project = os.environ.get("COMPOSE_PROJECT_NAME", "mcl") + "-" + name
+    project = os.environ.get("COMPOSE_PROJECT_NAME", "cloudlab") + "-" + name
     if not re.fullmatch("[a-z0-9][a-z0-9_-]*", project):
         parser.error("invalid Compose project name")
-    base = Path.home() / ".minikube-cloud-lab" / "services" / runtime
+    base = Path.home() / ".unimib-cloudlab" / "services" / runtime
     base.mkdir(mode=0o700, parents=True, exist_ok=True)
     state = base / project
     port = int(os.getenv(name.upper().replace("-", "_") + "_PORT", PORTS[name]))

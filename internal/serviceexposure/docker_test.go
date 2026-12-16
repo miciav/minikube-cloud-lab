@@ -40,7 +40,7 @@ func TestDockerNodePortUsesExactLocalhostPort(t *testing.T) {
 	if v.Labels["created_by.minikube.sigs.k8s.io"] != "" || v.Labels["name.minikube.sigs.k8s.io"] != "" {
 		t.Fatal("relay must not be registered as a minikube machine")
 	}
-	if v.Labels["minikube-cloud-lab.cluster"] != "demo" || v.Labels["minikube-cloud-lab.service-uid"] != "one" {
+	if v.Labels["unimib-cloudlab.cluster"] != "demo" || v.Labels["unimib-cloudlab.service-uid"] != "one" {
 		t.Fatalf("missing ownership: %v", v.Labels)
 	}
 	var forwards []Forward
@@ -153,8 +153,8 @@ func TestDockerCleanupHonorsOwnershipAndErrors(t *testing.T) {
 		}
 	}
 	f.mu.Lock()
-	f.objects["foreign"] = &dockerRecord{Config: container.Config{Labels: map[string]string{"minikube-cloud-lab.service-proxy": "true", "minikube-cloud-lab.cluster": "another", "minikube-cloud-lab.service-uid": "one"}}, id: "foreign"}
-	f.objects["neighbor"] = &dockerRecord{Config: container.Config{Labels: map[string]string{"minikube-cloud-lab.service-proxy": "true", "minikube-cloud-lab.cluster": "demo", "minikube-cloud-lab.service-uid": "neighbor", "minikube-cloud-lab.network": "another-net"}}, id: "neighbor"}
+	f.objects["foreign"] = &dockerRecord{Config: container.Config{Labels: map[string]string{"unimib-cloudlab.service-proxy": "true", "unimib-cloudlab.cluster": "another", "unimib-cloudlab.service-uid": "one"}}, id: "foreign"}
+	f.objects["neighbor"] = &dockerRecord{Config: container.Config{Labels: map[string]string{"unimib-cloudlab.service-proxy": "true", "unimib-cloudlab.cluster": "demo", "unimib-cloudlab.service-uid": "neighbor", "unimib-cloudlab.network": "another-net"}}, id: "neighbor"}
 	f.removeFailure = true
 	f.mu.Unlock()
 	if err := m.Remove(t.Context(), "demo", "one"); err == nil {

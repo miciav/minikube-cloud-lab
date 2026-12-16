@@ -52,7 +52,7 @@ guest() { cloud instances ssh "$vm" -- "$@" </dev/null; }
 guest curl -fsS localhost/version | grep -Fx cloud-init-ok
 guest sudo passwd -S learner | grep -E '^learner P '
 # SSH to the guest over its loopback using the disposable key for both accounts.
-"$runtime" exec -i "mcl-vm-$vm" sh -eu -c '
+"$runtime" exec -i "cloudlab-vm-$vm" sh -eu -c '
     key=$(mktemp)
     trap '\''rm -f "$key"'\'' EXIT
     cat > "$key"

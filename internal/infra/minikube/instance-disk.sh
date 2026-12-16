@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 name=$1
-image=/var/lib/mcl-disk-images/$name
+image=/var/lib/cloudlab-disk-images/$name
 dir=/dev/cloud-disks
 mkdir -p "$dir"
 # Hold an open descriptor so the kernel releases the mapping on guest shutdown.

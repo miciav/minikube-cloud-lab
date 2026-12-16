@@ -1,25 +1,25 @@
 services:
   cloud:
     stop_grace_period: 30s
-    image: ${CLOUD_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/cloud:latest}
+    image: ${CLOUD_IMAGE:-ghcr.io/miciav/unimib-cloudlab/cloud:latest}
     command: [serve, --data-dir, /data, --api, "0.0.0.0:8080"]
     depends_on: [nfs]
     ports:
       - "127.0.0.1:8080:8080"
     environment:
-      CLOUD_COURSE_PROJECT: ${CLOUD_COURSE_PROJECT:-mcl}
+      CLOUD_COURSE_PROJECT: ${CLOUD_COURSE_PROJECT:-cloudlab}
       CLOUD_INSTANCE_LB_URL: http://instance-lb:8082
       CLOUD_INSTANCE_METRICS_URL: http://instance-metrics:9090
       CLOUD_INSTANCE_AUTOSCALER_URL: http://127.0.0.1:8085
-      CLOUD_DISK_VOLUME: minikube-cloud-lab-disks
+      CLOUD_DISK_VOLUME: unimib-cloudlab-disks
       CLOUD_BILLING_DIR: /data/billing
-      CLOUD_REGISTRY_VOLUME: minikube-cloud-lab-registries
+      CLOUD_REGISTRY_VOLUME: unimib-cloudlab-registries
       CLOUD_NFS_IP: ${CLOUD_NFS_IP:-172.30.0.253}
       CLOUD_STORAGE_CAPACITY: ${CLOUD_STORAGE_CAPACITY:-20Gi}
-      CLOUD_DOCKER_NETWORK: minikube-cloud-lab
+      CLOUD_DOCKER_NETWORK: unimib-cloudlab
       CLOUD_DOCKER_IP: ${CLOUD_DOCKER_IP:-172.30.0.254}
-      CLOUD_DEBIAN_IMAGE: ${DEBIAN_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/instance-debian:12}
-      CLOUD_UBUNTU_IMAGE: ${UBUNTU_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/instance-ubuntu:26.04}
+      CLOUD_DEBIAN_IMAGE: ${DEBIAN_IMAGE:-ghcr.io/miciav/unimib-cloudlab/instance-debian:12}
+      CLOUD_UBUNTU_IMAGE: ${UBUNTU_IMAGE:-ghcr.io/miciav/unimib-cloudlab/instance-ubuntu:26.04}
     networks:
       portal: {}
       lab:
@@ -30,7 +30,7 @@ services:
     cap_add: [DAC_OVERRIDE]
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
-      - ${HOME}/.minikube-cloud-lab:/data
+      - ${HOME}/.unimib-cloudlab:/data
       - ${HOME}/.kube:/kube
       - storage:/data/storage
       - instance-disks:/data/instance-disks
@@ -38,7 +38,7 @@ services:
       - registries:/data/registries
     restart: unless-stopped
   nfs:
-    image: ${NFS_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/nfs:latest}
+    image: ${NFS_IMAGE:-ghcr.io/miciav/unimib-cloudlab/nfs:latest}
     cap_add: [DAC_READ_SEARCH, SYS_ADMIN]
     security_opt: [apparmor=unconfined]
     device_cgroup_rules:
@@ -51,7 +51,7 @@ services:
       - storage:/export
     restart: unless-stopped
   portal:
-    image: ${PORTAL_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/portal:latest}
+    image: ${PORTAL_IMAGE:-ghcr.io/miciav/unimib-cloudlab/portal:latest}
     profiles: [portal]
     depends_on: [cloud]
     ports: ["127.0.0.1:3000:3000"]
@@ -59,24 +59,24 @@ services:
     restart: unless-stopped
   lab:
     security_opt: [label=disable]
-    image: ${LAB_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/lab:latest}
+    image: ${LAB_IMAGE:-ghcr.io/miciav/unimib-cloudlab/lab:latest}
     profiles: [tools]
     environment:
       KUBECONFIG: /data/minikube/kubeconfig
     network_mode: service:cloud
     user: "${UID:?set UID in .env}:${GID:?set GID in .env}"
     volumes:
-      - ${HOME}/.minikube-cloud-lab:/data:ro
+      - ${HOME}/.unimib-cloudlab:/data:ro
   kubectl-forward:
     security_opt: [label=disable]
-    image: ${LAB_IMAGE:-ghcr.io/miciav/minikube-cloud-lab/lab:latest}
+    image: ${LAB_IMAGE:-ghcr.io/miciav/unimib-cloudlab/lab:latest}
     profiles: [tools]
     environment:
       KUBECONFIG: /data/minikube/kubeconfig
     networks: [lab]
     user: "${UID:?set UID in .env}:${GID:?set GID in .env}"
     volumes:
-      - ${HOME}/.minikube-cloud-lab:/data:ro
+      - ${HOME}/.unimib-cloudlab:/data:ro
   monitoring:
     image: docker.io/prom/prometheus:v3.11.3@sha256:e4254400b85610324913f0dc4acf92603d9984e7519414c5a12811aa6146acc3
     profiles: [monitoring]
@@ -84,7 +84,7 @@ services:
     network_mode: service:cloud
     depends_on: [cloud]
     labels:
-      io.course.monitoring.scope: ${CLOUD_COURSE_PROJECT:-mcl}
+      io.course.monitoring.scope: ${CLOUD_COURSE_PROJECT:-cloudlab}
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=1d", "--web.listen-address=127.0.0.1:9092"]
     volumes:
       - ./lab/services/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro,z
@@ -97,7 +97,7 @@ services:
     networks:
       lab:
         ipv4_address: ${CLOUD_INSTANCE_LB_IP:-172.30.0.255}
-    volumes: ["${HOME}/.minikube-cloud-lab/autoscaling:/autoscaling:ro"]
+    volumes: ["${HOME}/.unimib-cloudlab/autoscaling:/autoscaling:ro"]
     command:
       - --providers.file.directory=/autoscaling/traefik
       - --entrypoints.web.address=:8080
@@ -116,17 +116,17 @@ services:
     volumes: [./tools/instance-autoscaler/prometheus.yml:/etc/prometheus/prometheus.yml:ro]
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=1d"]
   instance-autoscaler:
-    image: localhost/minikube-cloud-lab/instance-autoscaler:local
+    image: localhost/unimib-cloudlab/instance-autoscaler:local
     build: ./tools/instance-autoscaler
     profiles: [instance-autoscaling]
     restart: unless-stopped
     network_mode: service:cloud
-    volumes: ["${HOME}/.minikube-cloud-lab/autoscaling:/autoscaling:ro"]
+    volumes: ["${HOME}/.unimib-cloudlab/autoscaling:/autoscaling:ro"]
 
 networks:
   portal: {}
   lab:
-    name: minikube-cloud-lab
+    name: unimib-cloudlab
     driver: bridge
     ipam:
       config:
@@ -136,12 +136,12 @@ networks:
 volumes:
   monitoring-history:
     labels:
-      io.course.monitoring.scope: ${CLOUD_COURSE_PROJECT:-mcl}
+      io.course.monitoring.scope: ${CLOUD_COURSE_PROJECT:-cloudlab}
   registries:
-    name: minikube-cloud-lab-registries
+    name: unimib-cloudlab-registries
   billing:
-    name: minikube-cloud-lab-billing
+    name: unimib-cloudlab-billing
   instance-disks:
-    name: minikube-cloud-lab-disks
+    name: unimib-cloudlab-disks
   storage:
-    name: minikube-cloud-lab-storage
+    name: unimib-cloudlab-storage

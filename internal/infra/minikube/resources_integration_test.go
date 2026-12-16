@@ -10,7 +10,7 @@ import (
 
 	"github.com/docker/docker/api/types/container"
 	dockerclient "github.com/docker/docker/client"
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
 )
 
 func TestMachineResourceCalibration(t *testing.T) {
@@ -25,7 +25,7 @@ func TestMachineResourceCalibration(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = client.Close() })
-	created, err := client.ContainerCreate(ctx, &container.Config{Image: "minikube-cloud-lab/cloud:dev", Entrypoint: []string{"sleep"}, Cmd: []string{"60"}}, nil, nil, nil, "")
+	created, err := client.ContainerCreate(ctx, &container.Config{Image: "unimib-cloudlab/cloud:dev", Entrypoint: []string{"sleep"}, Cmd: []string{"60"}}, nil, nil, nil, "")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -14,12 +14,12 @@ import (
 	"github.com/spf13/cobra"
 	"google.golang.org/grpc"
 
-	"github.com/miciav/minikube-cloud-lab/internal/api"
-	"github.com/miciav/minikube-cloud-lab/internal/cloud"
-	"github.com/miciav/minikube-cloud-lab/internal/externalgrpc"
-	"github.com/miciav/minikube-cloud-lab/internal/infra"
-	"github.com/miciav/minikube-cloud-lab/internal/storage"
-	protos "github.com/miciav/minikube-cloud-lab/proto"
+	"github.com/miciav/unimib-cloudlab/internal/api"
+	"github.com/miciav/unimib-cloudlab/internal/cloud"
+	"github.com/miciav/unimib-cloudlab/internal/externalgrpc"
+	"github.com/miciav/unimib-cloudlab/internal/infra"
+	"github.com/miciav/unimib-cloudlab/internal/storage"
+	protos "github.com/miciav/unimib-cloudlab/proto"
 )
 
 func serveCommand(factory func(string) (infra.Infra, error)) *cobra.Command {
@@ -103,7 +103,7 @@ func serveCommand(factory func(string) (infra.Infra, error)) *cobra.Command {
 		}
 		return shutdownErr
 	}}
-	command.Flags().StringVar(&dataDir, "data-dir", filepath.Join(os.Getenv("HOME"), ".minikube-cloud-lab"), "Cloud state directory")
+	command.Flags().StringVar(&dataDir, "data-dir", filepath.Join(os.Getenv("HOME"), ".unimib-cloudlab"), "Cloud state directory")
 	command.Flags().StringVar(&apiAddr, "api", "127.0.0.1:8080", "Management HTTP listen address")
 	command.Flags().StringVar(&grpcAddr, "grpc", "0.0.0.0:9090", "Cluster Autoscaler gRPC listen address")
 	return command

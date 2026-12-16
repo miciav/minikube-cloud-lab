@@ -32,7 +32,7 @@ FROM debian:bookworm-slim AS base
 RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends ca-certificates && \
     rm -rf /var/lib/apt/lists/* && mkdir -p /data /kube && chown 65532:65532 /data /kube
 ENV KUBECONFIG=/kube/config HOME=/tmp USER=student
-LABEL org.opencontainers.image.source="https://github.com/miciav/minikube-cloud-lab"
+LABEL org.opencontainers.image.source="https://github.com/miciav/unimib-cloudlab"
 
 FROM base AS cloud
 # curl is used by the upstream minikube library for host connectivity checks.
@@ -64,7 +64,7 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
     pip uninstall -y pip && \
     ln -s /usr/lib/*/libnss_wrapper.so /opt/libnss_wrapper.so
 ENV KUBE_EDITOR=nano KUBECONFIG=/kube/config HOME=/tmp USER=student TF_CLI_CONFIG_FILE=/etc/course-tofurc
-LABEL org.opencontainers.image.source="https://github.com/miciav/minikube-cloud-lab"
+LABEL org.opencontainers.image.source="https://github.com/miciav/unimib-cloudlab"
 COPY --from=tofu-provider /mirror /opt/course-providers
 COPY --from=tofu-cli /usr/local/bin/tofu /usr/local/bin/tofu
 COPY tools/tofu-provider/tofurc /etc/course-tofurc
@@ -80,7 +80,7 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
     rm -rf /var/lib/apt/lists/* && mkdir -p /var/run/ganesha /export && chmod 0777 /export
 COPY --from=build /out/storage-nfs /usr/local/bin/storage-nfs
 COPY storage/supervisord.conf /etc/supervisor/conf.d/nfs.conf
-LABEL org.opencontainers.image.source="https://github.com/miciav/minikube-cloud-lab"
+LABEL org.opencontainers.image.source="https://github.com/miciav/unimib-cloudlab"
 ENTRYPOINT ["/usr/bin/supervisord", "-n", "-c", "/etc/supervisor/conf.d/nfs.conf"]
 
 FROM --platform=$BUILDPLATFORM node:26.15.0-bookworm-slim AS web-build
@@ -102,7 +102,7 @@ FROM gcr.io/k8s-minikube/kicbase:v0.0.51 AS instance-debian
 RUN apt-get update -o Dir::Etc::sourcelist=sources.list.d/debian.sources -o Dir::Etc::sourceparts=- && \
     DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends cloud-init && \
     rm -rf /var/lib/apt/lists/* /usr/sbin/policy-rc.d && \
-    mkdir -p /etc/cloud/mcl-seed && \
+    mkdir -p /etc/cloud/cloudlab-seed && \
     printf 'locale: C.UTF-8\nsystem_info:\n  default_user:\n    name: docker\n' > /etc/cloud/cloud.cfg.d/90-lab-user.cfg
 
 # A clean Ubuntu LTS for standalone instances: students install Docker themselves.
@@ -119,11 +119,11 @@ RUN apt-get update && apt-get upgrade -y && \
         curl wget nano vim-tiny less iputils-ping iproute2 git gnupg lsb-release && \
     rm -rf /var/lib/apt/lists/* /usr/sbin/policy-rc.d /etc/ssh/ssh_host_* && \
     echo 'ubuntu ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/90-ubuntu && chmod 0440 /etc/sudoers.d/90-ubuntu && \
-    mkdir -p /etc/cloud/mcl-seed && echo "policy: disabled" > /etc/cloud/ds-identify.cfg && \
+    mkdir -p /etc/cloud/cloudlab-seed && echo "policy: disabled" > /etc/cloud/ds-identify.cfg && \
     : > /etc/machine-id && \
     systemctl mask systemd-binfmt.service && systemctl disable ssh.socket && systemctl enable ssh.service && \
     mkdir -p /etc/systemd/system/ssh.service.d && \
     printf '[Service]\nExecStartPre=\nExecStartPre=/usr/bin/ssh-keygen -A\nExecStartPre=/usr/sbin/sshd -t\n' > /etc/systemd/system/ssh.service.d/10-host-keys.conf
-LABEL org.opencontainers.image.source="https://github.com/miciav/minikube-cloud-lab"
+LABEL org.opencontainers.image.source="https://github.com/miciav/unimib-cloudlab"
 STOPSIGNAL SIGRTMIN+3
 CMD ["/sbin/init"]
