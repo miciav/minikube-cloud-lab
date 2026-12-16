@@ -38,12 +38,12 @@ resources; the timeout is 30 minutes.
 To use locally built images on Linux or macOS, add these entries to `.env`:
 
 ```dotenv
-CLOUD_IMAGE=minikube-cloud-lab/cloud:dev
-LAB_IMAGE=minikube-cloud-lab/lab:dev
-NFS_IMAGE=minikube-cloud-lab/nfs:dev
-PORTAL_IMAGE=minikube-cloud-lab/portal:dev
-UBUNTU_IMAGE=minikube-cloud-lab/instance-ubuntu:dev
-DEBIAN_IMAGE=minikube-cloud-lab/instance-debian:dev
+CLOUD_IMAGE=unimib-cloudlab/cloud:dev
+LAB_IMAGE=unimib-cloudlab/lab:dev
+NFS_IMAGE=unimib-cloudlab/nfs:dev
+PORTAL_IMAGE=unimib-cloudlab/portal:dev
+UBUNTU_IMAGE=unimib-cloudlab/instance-ubuntu:dev
+DEBIAN_IMAGE=unimib-cloudlab/instance-debian:dev
 ```
 
 CI checks Go, TypeScript, UI/browser tests, manifests, a live portal-to-cloud image

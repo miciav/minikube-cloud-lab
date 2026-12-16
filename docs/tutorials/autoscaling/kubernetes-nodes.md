@@ -36,7 +36,7 @@ and use the host binary with an exported host kubeconfig.
 Clone the public repository, unless your instructor has already prepared it:
 
 ```sh
-git clone https://github.com/miciav/minikube-cloud-lab.git ~/cloud-lab
+git clone https://github.com/miciav/unimib-cloudlab.git ~/cloud-lab
 cd ~/cloud-lab
 ```
 
@@ -77,7 +77,7 @@ source scripts/configure.sh
 The helper creates the data directories and fills missing UID/GID/socket-group
 values in `.env`. Existing values and image overrides are preserved. Correct
 copied IDs if they belong to another user. Docker state lives under
-`~/.minikube-cloud-lab`; the optional exported host kubeconfig is `~/.kube/config`.
+`~/.unimib-cloudlab`; the optional exported host kubeconfig is `~/.kube/config`.
 The default Docker storage backend uses NFS and bounded filesystems.
 
 ### Commands in every terminal

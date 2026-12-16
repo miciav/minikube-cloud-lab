@@ -1,6 +1,6 @@
 # Kubernetes_5 — lecture03
 
-Autoscaling and Operator pattern exercises for minikube-cloud-lab. Provider access follows `Kubernetes_4.pptx`. For HPA, VPA, CRD and MySQL, the instructor verified **two lab-medium nodes, one control plane and one worker**, with workloads in `default`. Run one exercise at a time and remove its objects before starting the next.
+Autoscaling and Operator pattern exercises for unimib-cloudlab. Provider access follows `Kubernetes_4.pptx`. For HPA, VPA, CRD and MySQL, the instructor verified **two lab-medium nodes, one control plane and one worker**, with workloads in `default`. Run one exercise at a time and remove its objects before starting the next.
 
 **Verified November 11, 2026.** HPA scaled 1 → 6 → 1. The CRD was created and removed. Three MySQL members reached ONLINE and the SQL connection succeeded. Later, Cluster Autoscaler scaled 1 → 3 → 1 nodes and KEDA scaled 0 → 2 → 0 replicas. Cleanup was verified between exercises. [Results and limitations](SESSION.md).
 
@@ -94,7 +94,7 @@ Sources include [installation](https://dev.mysql.com/doc/mysql-operator/en/mysql
 
 The *Lab session 10* deck (`CC-Esercitazione Inf11`) uses Ingress. Students install no controller. The cloud gives every cluster a default IngressClass `cloud` and creates one HTTP load balancer per Ingress, outside the cluster, as an AWS Application Load Balancer does on EKS. Run the exercises from this directory, in any cluster created by the cloud.
 
-| Deck (minikube) | minikube-cloud-lab |
+| Deck (minikube) | unimib-cloudlab |
 | --- | --- |
 | `minikube addons enable ingress` | Nothing: the `cloud` class already exists (`kubectl get ingressclass`) |
 | `minikube service web --url` | `lab services`, LOCAL_ENDPOINT of `web` |

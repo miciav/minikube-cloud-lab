@@ -35,9 +35,9 @@ cloud instances create builder --image debian-12
 The registry speaks plain HTTP (no TLS), so Docker inside the VM must be told to trust it. Print the lab subnet on your computer. It is `172.30.0.0/23` unless you changed `CLOUD_DOCKER_SUBNET` in `.env`:
 
 ```sh
-docker network inspect minikube-cloud-lab --format '{{(index .IPAM.Config 0).Subnet}}'
+docker network inspect unimib-cloudlab --format '{{(index .IPAM.Config 0).Subnet}}'
 # rootless Podman:
-podman network inspect minikube-cloud-lab-rootless --format '{{range .Subnets}}{{.Subnet}}{{end}}'
+podman network inspect unimib-cloudlab-rootless --format '{{range .Subnets}}{{.Subnet}}{{end}}'
 ```
 
 Open a shell in the VM with `cloud instances ssh builder` and run the rest of this section there. Check `sudo cat /etc/docker/daemon.json` first: if the file exists, add the `insecure-registries` key to it instead of replacing it.
