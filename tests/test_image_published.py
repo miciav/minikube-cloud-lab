@@ -32,6 +32,11 @@ class ImagePublishedTest(unittest.TestCase):
         self.assertEqual(result.returncode, 2)
         self.assertIn("TLS handshake timeout", result.stderr)
 
+    def test_denied_means_unpublished(self):
+        # GHCR answers "denied" anonymously for a package that does not exist yet or is private.
+        result = run('echo "Get \\"https://ghcr.io/v2/x/manifests/v1\\": denied" >&2; exit 1')
+        self.assertEqual(result.returncode, 1)
+
     def test_inspect_is_anonymous(self):
         self.assertEqual(run('[ -z "$(ls -A "$DOCKER_CONFIG")" ] && echo "{}"').returncode, 0)
 

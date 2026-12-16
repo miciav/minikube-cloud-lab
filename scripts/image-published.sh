@@ -9,6 +9,9 @@ if output=$(DOCKER_CONFIG=$config docker manifest inspect "$1" 2>&1 >/dev/null);
 fi
 case $output in
     *"no such manifest"* | *"manifest unknown"*) exit 1 ;;
+    # GHCR denies anonymous reads of absent and private packages alike. Neither is pullable by
+    # students, and the publish job refuses to finish until each package is public.
+    *": denied"*) exit 1 ;;
 esac
 printf 'cannot tell whether %s is published: %s\n' "$1" "$output" >&2
 exit 2
