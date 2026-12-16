@@ -113,11 +113,13 @@ ENV DEBIAN_FRONTEND=noninteractive
 # Host keys are removed in the installing layer, so no image layer carries them; each
 # instance generates its own at boot (Ubuntu only does it on a first boot, which never
 # happens in a container), and sshd starts at boot instead of on first connection.
+# The base image ships /usr/bin/pebble outside dpkg, so apt never patches it; instances boot
+# systemd and never run it.
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get upgrade -y && \
     apt-get install -y --no-install-recommends cloud-init systemd systemd-sysv libpam-systemd dbus openssh-server sudo ca-certificates \
         curl wget nano vim-tiny less iputils-ping iproute2 git gnupg lsb-release && \
-    rm -rf /var/lib/apt/lists/* /usr/sbin/policy-rc.d /etc/ssh/ssh_host_* && \
+    rm -rf /var/lib/apt/lists/* /usr/sbin/policy-rc.d /etc/ssh/ssh_host_* /usr/bin/pebble && \
     echo 'ubuntu ALL=(ALL) NOPASSWD:ALL' > /etc/sudoers.d/90-ubuntu && chmod 0440 /etc/sudoers.d/90-ubuntu && \
     mkdir -p /etc/cloud/cloudlab-seed && echo "policy: disabled" > /etc/cloud/ds-identify.cfg && \
     : > /etc/machine-id && \
