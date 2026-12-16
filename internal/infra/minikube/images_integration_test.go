@@ -57,12 +57,12 @@ func assertVarCounted(t *testing.T, client *dockerclient.Client, name string, by
 }
 
 // TestGoldenImageRoundTrip captures an Ubuntu instance and launches a clone from it. It runs in a
-// container on MCL_IMAGE_IT_NETWORK (an aligned private /23 bridge) with the runtime socket mounted,
+// container on CLOUDLAB_IMAGE_IT_NETWORK (an aligned private /23 bridge) with the runtime socket mounted,
 // so SSH to instance addresses works; set CLOUD_ROOTLESS=true on Podman.
 func TestGoldenImageRoundTrip(t *testing.T) {
-	network := os.Getenv("MCL_IMAGE_IT_NETWORK")
+	network := os.Getenv("CLOUDLAB_IMAGE_IT_NETWORK")
 	if network == "" {
-		t.Skip("MCL_IMAGE_IT_NETWORK is not set")
+		t.Skip("CLOUDLAB_IMAGE_IT_NETWORK is not set")
 	}
 	ctx := context.Background()
 	i := &Infra{network: network}
@@ -173,9 +173,9 @@ func assertNoLeftovers(t *testing.T, i *Infra, client interface {
 // and a container, then checks that a clone runs that image without pulling. Same setup as above,
 // in an image with the Docker CLI (such as the cloud image), which minikube uses to find kicbase.
 func TestGoldenImageInnerDocker(t *testing.T) {
-	network := os.Getenv("MCL_IMAGE_IT_NETWORK")
+	network := os.Getenv("CLOUDLAB_IMAGE_IT_NETWORK")
 	if network == "" {
-		t.Skip("MCL_IMAGE_IT_NETWORK is not set")
+		t.Skip("CLOUDLAB_IMAGE_IT_NETWORK is not set")
 	}
 	ctx := context.Background()
 	i := &Infra{network: network}

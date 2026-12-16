@@ -138,21 +138,23 @@ Image variables in `.env` or the environment, such as `CLOUD_IMAGE`, override th
 ### Upgrading from minikube-cloud-lab
 
 Releases up to 2026.12.03 were named minikube-cloud-lab and used the `mcl` prefix. Later
-releases neither read nor migrate their state. Before pulling, delete clusters, instances and
-instance groups with the old checkout, then run `lab down` there to erase its data. Remove what
-is left with the runtime the class used, then point the checkout at the renamed repository:
+releases neither read nor migrate their state. With the old checkout, delete clusters,
+instances and instance groups, then run `lab down` to erase its data. Run the cleanup below
+once, before starting the new release: it removes what the old lab left behind with the
+runtime the class used, including images it built or pulled.
 
 ```sh
 RUNTIME=docker   # or podman
-for c in $($RUNTIME ps -a --format '{{.Names}}' | grep -E '^(minikube-cloud-lab|mcl)'); do $RUNTIME rm -f "$c"; done
-for v in $($RUNTIME volume ls -q | grep -E '^(minikube-cloud-lab|mcl)'); do $RUNTIME volume rm "$v"; done
-for n in $($RUNTIME network ls --format '{{.Name}}' | grep -E '^(minikube-cloud-lab|mcl)'); do $RUNTIME network rm "$n"; done
+for c in $($RUNTIME ps -a --format '{{.Names}}' | grep -E '^(minikube-cloud-lab|mcl)[-_]'); do $RUNTIME rm -f "$c"; done
+for v in $($RUNTIME volume ls -q | grep -E '^(minikube-cloud-lab|mcl)[-_]'); do $RUNTIME volume rm "$v"; done
+for n in $($RUNTIME network ls --format '{{.Name}}' | grep -E '^(minikube-cloud-lab|mcl)[-_]|^minikube-cloud-lab$'); do $RUNTIME network rm "$n"; done
+for i in $($RUNTIME images --format '{{.Repository}}:{{.Tag}}' | grep -E '(^|/)minikube-cloud-lab/'); do $RUNTIME image rm "$i"; done
 rm -rf ~/.minikube-cloud-lab
-git remote set-url origin https://github.com/miciav/unimib-cloudlab.git
 ```
 
-Images under `ghcr.io/miciav/minikube-cloud-lab` stay published for old checkouts; remove local
-copies with `$RUNTIME image rm` when no longer needed.
+Then clone `https://github.com/miciav/unimib-cloudlab.git` into a new directory and delete the
+old checkout. Compose names containers and volumes after the checkout directory, so a new lab
+started from a directory still called `minikube-cloud-lab` would match this cleanup.
 
 ## State and reset
 
